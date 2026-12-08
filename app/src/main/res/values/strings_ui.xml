@@ -17,6 +17,7 @@
     <string name="ui_silent_mode_reminder">有効化する前に端末をサイレント／バイブモードにし、状態を再確認してください。</string>
     <string name="ui_action_privacy_policy">プライバシーポリシー</string>
     <string name="ui_action_font_license">フォントのライセンス</string>
+    <string name="ui_action_shizuku_license">Shizukuのライセンス</string>
     <string name="ui_manual_restore_reminder">使用後は手動で戻してください。自動復元は行いません。</string>
     <string name="ui_compatibility_body">Android 15以降で利用できます。機種名・OSビルドによる利用制限はありません。\n\nPlay版の同じ音設定方式では、Find X9日本版とReno13 Aの指定ビルドで無音化・復元を確認しています。公開ソースから作成した本アプリの実際の音は未確認です。利用者自身で無音補助中と復元後の音を確認してください。\n%1$s\n\nその他の機種・OSビルドは未検証です。端末側API・現在値・変更前の値の保存を確認できる場合に利用できます。設定値が一致しても、実際の音や安全性を保証するものではありません。\n\nOTA後は再確認が必要です。未検証の端末・OSビルドでは変更前の記録がないと復元しません。上記のPlay版で確認したモデル・OSビルド・ビルド識別情報が一致する場合は、記録がなくても確認済みの標準値へ戻せます。APIが使えない場合は変更しません。端末を再起動した場合も写真・動画の実際の音を確認してください。将来のOS対応は保証していません。</string>
     <string name="ui_device_details">端末: %1$s / ビルド: %2$s</string>

@@ -335,6 +335,17 @@ class MainScreenTest {
         composeRule.onNodeWithText("Noto Sans JP").assertDoesNotExist()
     }
 
+    @Test fun shizukuLicense_isAvailableOfflineBeforeShizukuConnection() {
+        setContent(MainUiState())
+        composeRule.onNodeWithText("Shizukuのライセンス").performScrollTo().performClick()
+        composeRule.onNodeWithText("Shizuku API / Provider").assertIsDisplayed()
+        val license = InstrumentationRegistry.getInstrumentation().targetContext
+            .assets.open("licenses/shizuku_api_MIT.txt").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        composeRule.onNodeWithText(license).assertExists()
+        composeRule.onNodeWithText("閉じる").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Shizuku API / Provider").assertDoesNotExist()
+    }
+
     @Test fun unverified_showsDeviceNotice_andCanEnable() {
         setContent(ready.copy(deviceUnverified = true))
         composeRule.onNodeWithText("この機種／OSビルドは未検証です").assertExists()

@@ -51,12 +51,12 @@ fun MainScreen(
     var showShizukuHelp by rememberSaveable { mutableStateOf(false) }
     var showPrivacy by rememberSaveable { mutableStateOf(false) }
     var showCompatibilityHelp by rememberSaveable { mutableStateOf(false) }
-    var showFontLicense by rememberSaveable { mutableStateOf(false) }
+    var selectedLicense by rememberSaveable { mutableStateOf<BundledLicense?>(null) }
 
     var safetyDeferred by rememberSaveable(uiState.deviceModel, uiState.deviceDisplay) { mutableStateOf(false) }
     val needsSafety = !uiState.consentAccepted && uiState.primaryStatus() == PrimaryStatus.GENUINE
     val anotherDialogOpen = showShizukuHelp || showPrivacy || showCompatibilityHelp ||
-        showFontLicense
+        selectedLicense != null
     if (needsSafety && !safetyDeferred && !anotherDialogOpen) {
         AlertDialog(
             onDismissRequest = { safetyDeferred = true },
@@ -95,8 +95,8 @@ fun MainScreen(
         if (showShizukuHelp) {
             ShizukuHelpDialog(onDismiss = { showShizukuHelp = false })
         }
-        if (showFontLicense) {
-            FontLicenseDialog(onDismiss = { showFontLicense = false })
+        selectedLicense?.let { license ->
+            LicenseDialog(license, onDismiss = { selectedLicense = null })
         }
         if (showCompatibilityHelp) {
             AlertDialog(
@@ -219,7 +219,11 @@ fun MainScreen(
                 Text(stringResource(R.string.ui_silent_mode_reminder))
             }
             TextButton(onClick = { showPrivacy = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_action_privacy_policy)) }
-            TextButton(onClick = { showFontLicense = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ui_action_font_license)) }
+            BundledLicense.entries.forEach { license ->
+                TextButton(onClick = { selectedLicense = license }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(license.title))
+                }
+            }
         }
     }
 }

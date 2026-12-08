@@ -1,5 +1,6 @@
 package com.izumiapps.cameramute.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -15,20 +16,25 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.izumiapps.cameramute.R
 
+internal enum class BundledLicense(@StringRes val title: Int, val component: String, val asset: String) {
+    Font(R.string.ui_action_font_license, "Noto Sans JP", "licenses/noto_sans_jp_OFL.txt"),
+    Shizuku(R.string.ui_action_shizuku_license, "Shizuku API / Provider", "licenses/shizuku_api_MIT.txt"),
+}
+
 @Composable
-fun FontLicenseDialog(onDismiss: () -> Unit) {
+internal fun LicenseDialog(license: BundledLicense, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val license = remember(context) {
-        context.assets.open("licenses/noto_sans_jp_OFL.txt").bufferedReader().use { it.readText() }
+    val text = remember(context, license) {
+        context.assets.open(license.asset).bufferedReader(Charsets.UTF_8).use { it.readText() }
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.ui_action_font_license)) },
+        title = { Text(stringResource(license.title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("Noto Sans JP", style = MaterialTheme.typography.titleSmall)
+                Text(license.component, style = MaterialTheme.typography.titleSmall)
                 SelectionContainer {
-                    Text(license, style = MaterialTheme.typography.bodySmall)
+                    Text(text, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
