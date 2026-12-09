@@ -256,6 +256,35 @@ class AudioPolicyRepositoryTest {
 
     private val unverifiedGuard = DeviceGuard("other-oppo", "build", currentManufacturer = "OPPO", currentFingerprint = "test-unverified")
 
+    private val findX9ColorOs17 = DeviceGuard(
+        currentModel = VerifiedDevices.findX9JpColorOs17.model,
+        currentDisplay = VerifiedDevices.findX9JpColorOs17.display,
+        currentFingerprint = VerifiedDevices.findX9JpColorOs17.fingerprint!!,
+        currentSdkInt = 37,
+    )
+
+    @Test fun `Find X9 ColorOS 17 leaves zero without a record unmanaged and untouched`() = runTest {
+        val port = FakePort(0)
+        val repo = AudioPolicyRepository(FakeShizukuGateway(), findX9ColorOs17, MemoryAudioRecoveryStore()) { port }
+
+        assertEquals(RepositoryResult.Success(ForceUseState.UnmanagedUnforced), repo.refreshState())
+        assertEquals(RepositoryResult.Failure(OperationFailure.RecoveryStateUnavailable), repo.restoreGenuine())
+        assertNull(port.setCalledWith)
+    }
+
+    @Test fun `Find X9 ColorOS 17 restores the original saved when enabling mute assist`() = runTest {
+        val port = FakePort(11)
+        val recovery = MemoryAudioRecoveryStore()
+        val repo = AudioPolicyRepository(FakeShizukuGateway(), findX9ColorOs17, recovery) { port }
+
+        assertEquals(RepositoryResult.Success(ForceUseState.MuteAssistActive), repo.enableMuteAssist())
+        assertEquals(11, recovery.original)
+        assertEquals(RepositoryResult.Success(ForceUseState.MuteAssistActive), repo.refreshState())
+        assertEquals(RepositoryResult.Success(ForceUseState.GenuineEnforced), repo.restoreGenuine())
+        assertEquals(11, port.setCalledWith)
+        assertNull(recovery.original)
+    }
+
     @Test fun `production verified Find X9 can restore its measured baseline without a journal`() = runTest {
         val record = VerifiedDevices.findX9Jp
         val guard = DeviceGuard(record.model, record.display, currentManufacturer = "OPPO",

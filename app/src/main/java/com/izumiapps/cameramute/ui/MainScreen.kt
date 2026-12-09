@@ -106,7 +106,13 @@ fun MainScreen(
                     Text(
                         stringResource(
                             R.string.ui_compatibility_body,
-                            VerifiedDevices.all.joinToString("\n") { "${it.model} / ${it.display}" },
+                            VerifiedDevices.all.map { device ->
+                                stringResource(
+                                    if (device.canRestoreWithoutRecord) R.string.ui_build_restore_without_record
+                                    else R.string.ui_build_restore_with_record,
+                                    device.display,
+                                )
+                            }.joinToString("\n"),
                         ),
                         modifier = Modifier.verticalScroll(rememberScrollState()),
                     )

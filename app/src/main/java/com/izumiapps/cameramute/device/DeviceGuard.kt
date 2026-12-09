@@ -2,11 +2,17 @@ package com.izumiapps.cameramute.device
 
 import android.os.Build
 
-/** Play版の同じ音設定方式で実機確認した (model, display, fingerprint) の組。 */
-data class SupportedDevice(val model: String, val display: String, val fingerprint: String? = null)
+/** Play版で実機の動作報告があるビルド。記録なしの復元は基準値を確認した場合だけ許す。 */
+data class SupportedDevice(
+    val model: String,
+    val display: String,
+    val fingerprint: String? = null,
+    val sdkInt: Int? = null,
+    val canRestoreWithoutRecord: Boolean = false,
+)
 
 /**
- * Play版で無音化・復元の実音確認を行ったモデルとビルド。ソース公開版の検証済み一覧ではない。
+ * Play版の同じ音設定方式について実機での確認・報告があるモデルとビルド。
  * 他機種・OTA後は未検証として扱い、設定値の取得成功だけでここへ追加しない。
  * 現方式の確認範囲は実機試験記録に限定する。raw Binder番号の一般化は禁止。
  */
@@ -17,6 +23,15 @@ object VerifiedDevices {
         display = "CPH2797_16.0.10.501(EX01)",
         // 新方式のオン・復元と実音、権限取消・Shizuku停止・再接続を確認した識別情報。
         fingerprint = "OPPO/CPH2797/OP5E8BL1:16/BP2A.250605.015/B.R4T3_JP.d15960_182c05d_17ca7dc:user/release-keys",
+        canRestoreWithoutRecord = true,
+    )
+
+    /** Find X9日本版。Play版1.0.6（11）で正常動作の実機報告がある。 */
+    val findX9JpColorOs17 = SupportedDevice(
+        model = "CPH2797",
+        display = "CPH2797_17.0.1.200(EX01)",
+        fingerprint = "OPPO/CPH2797/OP5E8BL1:17/CP2A.260605.016/B.R4T3_JP.2725d79-5881e-58b40:user/release-keys",
+        sdkInt = 37,
     )
 
     /** OPPO Reno13 A。Play版の同じ音設定方式で動作確認したビルド。 */
@@ -25,10 +40,12 @@ object VerifiedDevices {
         display = "A501OP_16.0.5.1001(EX01)",
         // 新方式のオン・復元と実音を開発者が実機で確認した識別情報。
         fingerprint = "OPPO/A501OP/OP5EC7L1:16/BP2A.250605.015/V.R4T2.1ed97e5_552621_52974b:user/release-keys",
+        canRestoreWithoutRecord = true,
     )
 
     val all: List<SupportedDevice> = listOf(
         findX9Jp,
+        findX9JpColorOs17,
         reno13A,
     )
 }
@@ -47,15 +64,22 @@ class DeviceGuard(
     private val currentManufacturer: String = Build.MANUFACTURER.orEmpty(),
     private val currentBrand: String = Build.BRAND.orEmpty(),
     private val currentFingerprint: String = Build.FINGERPRINT.orEmpty(),
+    currentSdkInt: Int = Build.VERSION.SDK_INT,
 ) {
     val current: DeviceInfo
         get() = DeviceInfo(currentModel, currentDisplay)
 
+    private val matchedDevice = verifiedDevices.firstOrNull {
+        !it.fingerprint.isNullOrBlank() && it.fingerprint != Build.UNKNOWN &&
+            it.model == currentModel && it.display == currentDisplay && it.fingerprint == currentFingerprint &&
+            (it.sdkInt == null || it.sdkInt == currentSdkInt)
+    }
+
     val isVerified: Boolean
-        get() = verifiedDevices.any {
-            !it.fingerprint.isNullOrBlank() && it.fingerprint != Build.UNKNOWN &&
-                it.model == currentModel && it.display == currentDisplay && it.fingerprint == currentFingerprint
-        }
+        get() = matchedDevice != null
+
+    val canRestoreWithoutRecord: Boolean
+        get() = matchedDevice?.canRestoreWithoutRecord == true
 
     val isUnverified: Boolean
         get() = !isVerified
