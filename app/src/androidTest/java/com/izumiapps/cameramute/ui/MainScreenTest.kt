@@ -370,8 +370,10 @@ class MainScreenTest {
         setContent(ready.copy(deviceUnverified = true))
         composeRule.onNodeWithText("対応機種と復元の案内").performScrollTo().performClick()
         composeRule.onNodeWithText("Android 15以降で利用できます", substring = true).assertExists()
-        composeRule.onNodeWithText("CPH2797_16.0.10.501(EX01)", substring = true).assertExists()
-        composeRule.onNodeWithText("Play版の同じ音設定方式では、Find X9日本版とReno13 Aの指定ビルドで無音化・復元を確認しています。", substring = true).assertExists()
+        composeRule.onNodeWithText("CPH2797_16.0.10.501(EX01)（記録なしで標準値へ復元可）", substring = true).assertExists()
+        composeRule.onNodeWithText("CPH2797_17.0.1.200(EX01)（復元には変更前の記録が必要）", substring = true).assertExists()
+        composeRule.onNodeWithText("A501OP_16.0.5.1001(EX01)（記録なしで標準値へ復元可）", substring = true).assertExists()
+        composeRule.onNodeWithText("Find X9日本版のColorOS 17での報告はPlay版1.0.6（11）", substring = true).assertExists()
         composeRule.onNodeWithText("公開ソースから作成した本アプリの実際の音は未確認です。利用者自身で無音補助中と復元後の音を確認してください。", substring = true).assertExists()
         saveScreenshot("simulated-compatibility-help.png")
     }

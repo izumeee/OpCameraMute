@@ -8,7 +8,7 @@ sealed class ForceUseState {
     /** 無音補助中 (config=0)。 */
     data object MuteAssistActive : ForceUseState()
 
-    /** 未検証端末の0で変更記録がない。元の値を推測して11にしてはいけない。 */
+    /** 変更記録が必要なビルドで、記録のない0を検出した。 */
     data object UnmanagedUnforced : ForceUseState()
 
     /** 0/11以外の想定外の値。安全のため、この状態からの変更は一律拒否する。 */

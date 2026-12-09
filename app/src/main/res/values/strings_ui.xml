@@ -18,7 +18,9 @@
     <string name="ui_action_privacy_policy">プライバシーポリシー</string>
     <string name="ui_action_font_license">フォントのライセンス</string>
     <string name="ui_manual_restore_reminder">使用後は手動で戻してください。自動復元は行いません。</string>
-    <string name="ui_compatibility_body">Android 15以降で利用できます。機種名・OSビルドによる利用制限はありません。\n\nPlay版の同じ音設定方式では、Find X9日本版とReno13 Aの指定ビルドで無音化・復元を確認しています。公開ソースから作成した本アプリの実際の音は未確認です。利用者自身で無音補助中と復元後の音を確認してください。\n%1$s\n\nその他の機種・OSビルドは未検証です。端末側API・現在値・変更前の値の保存を確認できる場合に利用できます。設定値が一致しても、実際の音や安全性を保証するものではありません。\n\nOTA後は再確認が必要です。未検証の端末・OSビルドでは変更前の記録がないと復元しません。上記のPlay版で確認したモデル・OSビルド・ビルド識別情報が一致する場合は、記録がなくても確認済みの標準値へ戻せます。APIが使えない場合は変更しません。端末を再起動した場合も写真・動画の実際の音を確認してください。将来のOS対応は保証していません。</string>
+    <string name="ui_compatibility_body">Android 15以降で利用できます。機種名・OSビルドによる利用制限はありません。\n\nFind X9日本版（CPH2797）とReno13 A（A501OP）で、Play版の同じ音設定方式の動作報告があります。Find X9日本版のColorOS 17での報告はPlay版1.0.6（11）によるものです。\n本アプリでの復元条件はビルドごとに異なります。\n\n%1$s\n\n記録なしで標準値へ復元できるのは、該当する機種名・ビルド表示・ビルド識別情報が完全に一致する場合だけです。その他のビルドでは、本アプリが保存した変更前の記録が必要です。\n\n公開ソースから作成した本アプリの実際の音は未確認です。利用者自身で無音補助中と復元後の音を確認してください。\n\n未検証の端末でも、端末側API・現在値・変更前の値の保存を確認できる場合に利用できます。OTA後や再起動後は、設定と写真・動画の実際の音を再確認してください。</string>
+    <string name="ui_build_restore_without_record">%1$s（記録なしで標準値へ復元可）</string>
+    <string name="ui_build_restore_with_record">%1$s（復元には変更前の記録が必要）</string>
     <string name="ui_device_details">端末: %1$s / ビルド: %2$s</string>
     <string name="ui_unmanaged_unforced_guidance">元々強制音が設定されていない場合、別のアプリによる変更、本アプリの変更後にデータ消去などで記録を失った場合が考えられます。元の値を推測して変更せず、無音補助も開始しません。\n\n別のアプリで変更した場合は、必要に応じて元のアプリで戻し、実際の音を確認してください。本アプリで変更した後に記録を失った場合は、端末を再起動して設定と実際の音を確認してください。再起動で元に戻るとは限りません。</string>
     <string name="ui_preparation_checking">準備状況を確認しています。</string>

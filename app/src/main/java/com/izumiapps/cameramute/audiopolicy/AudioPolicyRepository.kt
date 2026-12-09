@@ -26,7 +26,7 @@ sealed class RepositoryResult<out T> {
 /**
  * Shizuku → 名前で解決した端末API → 現在値 → 復元記録の同期保存 →
  * 変更 → 再取得の順で処理する。設定値の一致は実際の音・副作用の保証ではない。
- * 未検証端末の復元では、同じビルドで本アプリが記録した変更前の11が必須。
+ * 基準値を確認したビルド以外では、同じビルドで本アプリが記録した変更前の11が復元に必須。
  */
 class AudioPolicyRepository(
     private val shizukuGateway: ShizukuGateway,
@@ -41,7 +41,7 @@ class AudioPolicyRepository(
             if (current == AudioPolicyConstants.CONFIG_FORCE_SYSTEM_ENFORCED) {
                 // 自然復元・setter失敗後も、11を確認した時点で変更の所有記録を終了する。
                 finishRestore(ForceUseState.GenuineEnforced)
-            } else if (current == AudioPolicyConstants.CONFIG_FORCE_NONE && deviceGuard.isUnverified) {
+            } else if (current == AudioPolicyConstants.CONFIG_FORCE_NONE && !deviceGuard.canRestoreWithoutRecord) {
                 val original = loadRecovery()
                 when {
                     original == null -> RepositoryResult.Success(ForceUseState.UnmanagedUnforced)
@@ -80,7 +80,7 @@ class AudioPolicyRepository(
             if (before == AudioPolicyConstants.CONFIG_FORCE_SYSTEM_ENFORCED) {
                 return@withPort finishRestore(ForceUseState.GenuineEnforced)
             }
-            val original = if (deviceGuard.isVerified) {
+            val original = if (deviceGuard.canRestoreWithoutRecord) {
                 // 変更前の記録がない0でも、実機で基準値11を確認したビルドだけ復元する。
                 AudioPolicyConstants.CONFIG_FORCE_SYSTEM_ENFORCED
             } else {

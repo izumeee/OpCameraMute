@@ -16,6 +16,20 @@ class DeviceGuardTest {
         val guard = observedGuard(observedFindX9)
         assertTrue(guard.isVerified)
         assertFalse(guard.isUnverified)
+        assertTrue(guard.canRestoreWithoutRecord)
+    }
+
+    private val reportedFindX9ColorOs17 = SupportedDevice(
+        model = "CPH2797",
+        display = "CPH2797_17.0.1.200(EX01)",
+        fingerprint = "OPPO/CPH2797/OP5E8BL1:17/CP2A.260605.016/B.R4T3_JP.2725d79-5881e-58b40:user/release-keys",
+        sdkInt = 37,
+    )
+
+    @Test fun `reported Find X9 ColorOS 17 build is recognized and requires a saved original`() {
+        val guard = observedGuard(reportedFindX9ColorOs17)
+        assertTrue(guard.isVerified)
+        assertFalse(guard.canRestoreWithoutRecord)
     }
 
     private val observedReno13A = SupportedDevice(
@@ -28,6 +42,7 @@ class DeviceGuardTest {
         val guard = observedGuard(observedReno13A)
         assertTrue(guard.isVerified)
         assertFalse(guard.isUnverified)
+        assertTrue(guard.canRestoreWithoutRecord)
     }
 
     @Test fun `production registry requires the exact tested model display and fingerprint`() {
@@ -37,10 +52,15 @@ class DeviceGuardTest {
             observedFindX9.copy(fingerprint = "other-os-fingerprint"),
             observedReno13A.copy(display = "A501OP_16.0.3.501(EX01)"),
             observedReno13A.copy(fingerprint = "other-os-fingerprint"),
+            reportedFindX9ColorOs17.copy(model = "CPH2798"),
+            reportedFindX9ColorOs17.copy(display = "CPH2797_17.0.1.201(EX01)"),
+            reportedFindX9ColorOs17.copy(fingerprint = reportedFindX9ColorOs17.fingerprint!!.replace("58b40", "58b41")),
+            reportedFindX9ColorOs17.copy(sdkInt = 36),
         )) {
             val guard = observedGuard(changed)
             assertFalse(guard.isVerified)
             assertTrue(guard.isUnverified)
+            assertFalse(guard.canRestoreWithoutRecord)
         }
     }
 
@@ -58,6 +78,7 @@ class DeviceGuardTest {
         currentFingerprint = device.fingerprint.orEmpty(),
         currentManufacturer = "OPPO",
         currentBrand = "OPPO",
+        currentSdkInt = device.sdkInt ?: 36,
     )
 
     @Test fun `same display with a changed OS fingerprint invalidates saved safety state`() {

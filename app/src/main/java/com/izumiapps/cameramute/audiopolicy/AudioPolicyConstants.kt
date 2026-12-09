@@ -3,7 +3,7 @@ package com.izumiapps.cameramute.audiopolicy
 /**
  * アプリが扱える値の契約。UserServiceは端末のAudioSystem定数を名前で取得し、
  * これらと一致することを操作前に照合する。OSのBinder番号は固定・推測しない。
- * 11がどの端末でも元の値だとは仮定せず、未検証端末では変更前の11を記録する。
+ * 11がどの端末でも元の値だとは仮定せず、無音補助をオンにする前に元の11を記録する。
  */
 object AudioPolicyConstants {
     /** audio_policy_force_use_t の AUDIO_POLICY_FORCE_FOR_SYSTEM。 */
