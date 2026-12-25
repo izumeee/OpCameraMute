@@ -10,6 +10,12 @@ data class MainUiState(
     val deviceDisplay: String = "",
     val forceUseState: ForceUseState? = null,
     val isBusy: Boolean = false,
+    /** ホームからの復元が完了するまでは、通知や着信モードの再設定よりも進捗表示を優先する。 */
+    val restoringGenuine: Boolean = false,
+    /** 処理中の内容が状態の読み直しだけ（画面の処理待ちも、共通の操作も）。 */
+    val onlyRefreshing: Boolean = false,
+    /** 無音補助中の観測または未解決の記録がある。復元失敗とは区別する。 */
+    val restorePending: Boolean = false,
     val notificationPermissionGranted: Boolean = false,
     val consentAccepted: Boolean = false,
     val silentOrVibrate: Boolean = false,
@@ -67,4 +73,55 @@ fun MainUiState.primaryStatus(): PrimaryStatus = when {
     forceUseState is ForceUseState.MuteAssistActive -> PrimaryStatus.MUTE_ASSIST_ACTIVE
     forceUseState is ForceUseState.UnmanagedUnforced -> PrimaryStatus.UNMANAGED_UNFORCED
     else -> PrimaryStatus.UNEXPECTED_VALUE
+}
+
+/** ホームの準備の手順。上から順に進める。 */
+enum class SetupStep { CONNECT, CONSENT, NOTIFICATIONS, SILENT_MODE }
+
+fun MainUiState.isConnected(): Boolean = shizukuState == ShizukuConnectionState.READY
+
+fun MainUiState.isSetupStepDone(step: SetupStep): Boolean = when (step) {
+    SetupStep.CONNECT -> isConnected()
+    SetupStep.CONSENT -> consentAccepted
+    SetupStep.NOTIFICATIONS -> notificationPermissionGranted
+    SetupStep.SILENT_MODE -> silentOrVibrate
+}
+
+/** 次に行う準備。すべて済んでいれば null。 */
+fun MainUiState.currentSetupStep(): SetupStep? = SetupStep.entries.firstOrNull { !isSetupStepDone(it) }
+
+/** ホーム画面の主な表示。主な操作を1つに絞って画面の上部に出すために使う。 */
+enum class HomeStage {
+    /** 準備の手順を進める（接続・注意事項・状態通知・サイレント）。 */
+    SETUP,
+
+    /** 状態を確認している。 */
+    CHECKING,
+
+    /** 無音補助をオンにできる。 */
+    READY,
+
+    /** 無音補助中。純正状態に戻す操作を出す。 */
+    ACTIVE,
+
+    /** 状態不明・記録なし・未対応の値など、個別の案内が必要。 */
+    ATTENTION,
+}
+
+/**
+ * 未接続なら、状態を読む前に接続の手順を出す。読み直しの最中は、表示を行き来させないよう
+ * 状態に依らない準備（注意事項・状態通知・サイレント）が残っていれば手順を出し続ける。
+ */
+fun MainUiState.homeStage(): HomeStage {
+    val step = currentSetupStep()
+    val status = primaryStatus()
+    return when {
+        !isConnected() -> HomeStage.SETUP
+        isBusy && restoringGenuine -> HomeStage.CHECKING
+        status == PrimaryStatus.MUTE_ASSIST_ACTIVE -> HomeStage.ACTIVE
+        isBusy -> if (step != null) HomeStage.SETUP else HomeStage.CHECKING
+        status == PrimaryStatus.GENUINE && step != null -> HomeStage.SETUP
+        canEnable() -> HomeStage.READY
+        else -> HomeStage.ATTENTION
+    }
 }

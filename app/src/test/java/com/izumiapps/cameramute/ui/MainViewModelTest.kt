@@ -66,6 +66,7 @@ private class FakePort(var value: Int) : AudioPolicyPort {
 
 private class InMemorySafetyStore : AssistSafetyStore {
     override var consentAccepted = true
+    override var observedActive: Boolean = false
 }
 
 private class FakeNotifications : AssistNotifications {
@@ -129,6 +130,49 @@ class MainViewModelTest {
             port = port,
             gateway = gateway,
         )
+    }
+
+    @Test
+    fun `switch operations are accepted only when the displayed state allows them`() = runTest {
+        val fixture = createFixture(repositoryDispatcher = testDispatcher)
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(fixture.viewModel.restoreGenuine())
+        assertTrue(fixture.viewModel.enableAssist())
+        // 再描画前の2回目のタップは受け付けない。
+        assertFalse(fixture.viewModel.enableAssist())
+        testScheduler.advanceUntilIdle()
+        assertEquals(HomeStage.ACTIVE, fixture.viewModel.uiState.value.homeStage())
+
+        assertTrue(fixture.viewModel.restoreGenuine())
+        assertEquals(HomeStage.CHECKING, fixture.viewModel.uiState.value.homeStage())
+        testScheduler.advanceUntilIdle()
+        assertEquals(HomeStage.READY, fixture.viewModel.uiState.value.homeStage())
+    }
+
+    @Test
+    fun `restore shown before an automatic recheck is still accepted`() = runTest {
+        val fixture = createFixture(initialValue = AudioPolicyConstants.CONFIG_FORCE_NONE)
+        testScheduler.advanceUntilIdle()
+
+        fixture.viewModel.refresh()
+
+        assertTrue(fixture.viewModel.uiState.value.onlyRefreshing)
+        assertTrue(fixture.viewModel.restoreGenuine())
+        testScheduler.advanceUntilIdle()
+        assertEquals(AudioPolicyConstants.CONFIG_FORCE_SYSTEM_ENFORCED, fixture.port.value)
+    }
+
+    @Test
+    fun `restore from a stale view is rejected after disconnect even while rechecking`() = runTest {
+        val fixture = createFixture(initialValue = AudioPolicyConstants.CONFIG_FORCE_NONE)
+        testScheduler.advanceUntilIdle()
+        fixture.viewModel.refresh()
+
+        // 切断の通知が画面状態へ反映される前に届いた操作。
+        fixture.gateway.mutableConnectionState.value = ShizukuConnectionState.NOT_AVAILABLE
+
+        assertFalse(fixture.viewModel.restoreGenuine())
     }
 
     @Test

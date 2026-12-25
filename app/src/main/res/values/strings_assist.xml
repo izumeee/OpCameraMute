@@ -15,7 +15,7 @@
     <string name="assist_unsupported_setting">現在の音設定に対応していないため変更しません。</string>
     <string name="assist_verification_failed">変更後の音設定を確認できません。状態を再確認してください。</string>
     <string name="assist_audio_operation_failed">音設定の取得・変更に失敗しました。Shizukuを確認し、状態を再取得してください。</string>
-    <string name="assist_unmanaged_setting">現在の設定では強制可聴音が無効で、本アプリの変更前の記録がありません。元々この設定の端末では操作は不要です。他のアプリで変更した場合はそのアプリで戻し、実際の音を確認してください。元の値を推測して変更することはありません。本アプリで変更した後に記録を失った場合は、端末を再起動して設定と実際の音を確認してください。再起動で元に戻るとは限りません。</string>
+    <string name="assist_unmanaged_setting">現在の設定では強制可聴音が無効で、本アプリの変更前の記録がありません。無音補助中のアプリ削除やデータ消去などで記録が消えたときは、端末を再起動してください。Androidは起動時にこの音設定を端末の初期設定に戻しますが、端末によって異なることがあります。再起動後は接続し直してから、設定と実際の音を確認してください。再起動の後も同じ表示なら、元に戻っていないことがあります。元々この設定の端末では操作は不要です。他のアプリで変更した場合はそのアプリで戻し、実際の音を確認してください。元の値を推測して変更することはありません。</string>
     <string name="assist_rollback_completed">%1$s 元の音設定へ戻しました。</string>
     <string name="assist_rollback_unconfirmed">%1$s 復元も確認できません。Shizukuを確認し手動で元へ戻すか、端末を再起動してください。</string>
 </resources>

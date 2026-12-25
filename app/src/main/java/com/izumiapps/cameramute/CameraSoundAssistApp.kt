@@ -33,7 +33,12 @@ class CameraSoundAssistApp : Application() {
     val manualAssistController by lazy {
         ManualAssistController(
             repository = repository,
-            safety = PreferencesAssistSafetyStore(this, deviceGuard.safetyKey),
+            safety = PreferencesAssistSafetyStore(
+                this, deviceGuard.safetyKey,
+                observationBoot = if (deviceGuard.canRestoreWithoutRecord) {
+                    runCatching { Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, -1) }.getOrDefault(-1)
+                } else -1,
+            ),
             notifications = notifier,
             resources = resources,
             isSilentOrVibrate = {

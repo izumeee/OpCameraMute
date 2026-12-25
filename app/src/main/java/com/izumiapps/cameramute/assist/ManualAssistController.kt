@@ -23,7 +23,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 data class ManualAssistState(
     val forceUseState: ForceUseState? = null,
+    /** 無音補助中の観測または未解決の記録がある。復元失敗とは区別する。 */
+    val restorePending: Boolean = false,
     val isBusy: Boolean = false,
+    /** 実行中の操作が状態の読み直しだけか。画面は読み直しの間も復元の操作を受け付ける（復元は後に並ぶ）。 */
+    val isRefreshing: Boolean = false,
     val consentAccepted: Boolean = false,
     val notificationAvailable: Boolean = false,
     val silentOrVibrate: Boolean = false,
@@ -44,7 +48,7 @@ class ManualAssistController(
     private val mutableState = MutableStateFlow(ManualAssistState())
     val state: StateFlow<ManualAssistState> = mutableState.asStateFlow()
 
-    suspend fun refresh(): Boolean = operation { readCurrent() != null }
+    suspend fun refresh(): Boolean = operation(refreshOnly = true) { readCurrent() != null }
 
     suspend fun enable(): Boolean = operation {
         when (readCurrent()) {
@@ -111,7 +115,7 @@ class ManualAssistController(
                 notifications.showRestoreFailed()
                 return fail(result.reason)
             }
-            is RepositoryResult.Success -> mutableState.update { it.copy(forceUseState = result.value) }
+            is RepositoryResult.Success -> recordAudioState(result.value)
         }
 
         // setter開始後は呼出元のキャンセルで検証/保存/通知を中断させない。
@@ -142,7 +146,7 @@ class ManualAssistController(
                 return fail(result.reason)
             }
             is RepositoryResult.Success -> {
-                mutableState.update { it.copy(forceUseState = result.value) }
+                recordAudioState(result.value)
                 // 復元を実測できるまで、復元通知を消さない。
                 clearNotificationsAfterVerifiedRestore()
                 return true
@@ -153,7 +157,7 @@ class ManualAssistController(
     private suspend fun readCurrent(): ForceUseState? = when (val result = repository.refreshState()) {
         is RepositoryResult.Failure -> { fail(result.reason); null }
         is RepositoryResult.Success -> {
-            mutableState.update { it.copy(forceUseState = result.value) }
+            recordAudioState(result.value)
             when (result.value) {
                 ForceUseState.GenuineEnforced -> {
                     clearNotificationsAfterVerifiedRestore()
@@ -166,19 +170,46 @@ class ManualAssistController(
         }
     }
 
+    private fun recordAudioState(value: ForceUseState) {
+        // タイル・通知から復元したときも、同じロック内で画面用の観測を更新する。
+        // 想定外の値では観測も復元記録も消さない。表示用の保存失敗は音設定の操作に影響させない。
+        if (value !is ForceUseState.Unexpected) {
+            runCatching { safety.observedActive = value == ForceUseState.MuteAssistActive }
+        }
+        mutableState.update { state ->
+            state.copy(
+                forceUseState = value,
+                restorePending = when (value) {
+                    ForceUseState.MuteAssistActive -> true
+                    // 記録なしの0だけではオンと判定しない。
+                    ForceUseState.GenuineEnforced, ForceUseState.UnmanagedUnforced -> false
+                    is ForceUseState.Unexpected -> state.restorePending
+                },
+            )
+        }
+    }
+
     private fun clearNotificationsAfterVerifiedRestore() = synchronized(restoreNotificationLock) {
         // 通知取消に失敗しても、音設定の復元を確認した事実は保持する。
         verifiedRestoreGeneration += 1
         notifications.cancelAll()
     }
 
-    private suspend fun operation(block: suspend () -> Boolean): Boolean = mutex.withLock {
-        performOperation(block)
+    private suspend fun operation(
+        refreshOnly: Boolean = false,
+        block: suspend () -> Boolean,
+    ): Boolean = mutex.withLock {
+        performOperation(refreshOnly, block)
     }
 
-    private suspend fun performOperation(block: suspend () -> Boolean): Boolean =
+    private suspend fun performOperation(
+        refreshOnly: Boolean = false,
+        block: suspend () -> Boolean,
+    ): Boolean =
         withContext(NonCancellable) {
-            mutableState.update { it.copy(isBusy = true, forceUseState = null, lastMessage = null) }
+            mutableState.update {
+                it.copy(isBusy = true, isRefreshing = refreshOnly, forceUseState = null, lastMessage = null)
+            }
             try {
                 block()
             } catch (_: Exception) {
@@ -187,16 +218,25 @@ class ManualAssistController(
                 false
             } finally {
                 // 補助情報が壊れていてもbusyを残さず、次の復元操作を妨げない。
+                // 未接続で起動したときも変更記録があれば案内する。同意だけでは判断しない。
+                val state = mutableState.value
+                val checkRecord = state.forceUseState == null || state.forceUseState is ForceUseState.Unexpected
+                val restorePending = state.restorePending || (checkRecord &&
+                    (repository.hasUnverifiedChange() || runCatching { safety.observedActive }.getOrDefault(false)))
                 val snapshot = runCatching {
-                    mutableState.value.copy(
+                    state.copy(
+                        restorePending = restorePending,
                         isBusy = false,
+                        isRefreshing = false,
                         consentAccepted = safety.consentAccepted,
                         notificationAvailable = notifications.canShowStatus(),
                         silentOrVibrate = isSilentOrVibrate(),
                     )
                 }.getOrElse {
-                    mutableState.value.copy(
+                    state.copy(
+                        restorePending = restorePending,
                         isBusy = false,
+                        isRefreshing = false,
                         consentAccepted = false,
                         notificationAvailable = false,
                         silentOrVibrate = false,

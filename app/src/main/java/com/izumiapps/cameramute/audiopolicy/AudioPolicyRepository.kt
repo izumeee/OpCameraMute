@@ -96,6 +96,18 @@ class AudioPolicyRepository(
         }
     }
 
+    /**
+     * 本アプリが音設定を変え、戻したと確認していない記録が今の起動中にあるか。音設定は読まない。
+     * 記録はあるのに読めないときは、あるものとして扱う（利用者に確認を促す側に倒す）。
+     */
+    suspend fun hasUnverifiedChange(): Boolean = withContext(ioDispatcher) {
+        try {
+            recoveryStore.load() != null
+        } catch (_: Exception) {
+            true
+        }
+    }
+
     private fun loadRecovery(): Int? = try {
         recoveryStore.load()
     } catch (e: Exception) {
