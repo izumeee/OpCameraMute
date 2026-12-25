@@ -17,22 +17,26 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.izumiapps.cameramute.BuildConfig
 import com.izumiapps.cameramute.R
+import com.izumiapps.cameramute.device.DeviceVerification
 
 /** 注意事項の画面。利用前の同意で示した内容と、この端末での検証状況をいつでも読み直せるようにする。 */
 @Composable
 internal fun NotesContent(uiState: MainUiState) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         WarningSection()
-        if (uiState.deviceUnverified) {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.ui_unverified_title), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.ui_unverified_body))
-                    Text(stringResource(R.string.ui_unverified_audio_caution))
+        when (uiState.deviceVerification) {
+            DeviceVerification.UNVERIFIED ->
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.ui_unverified_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.ui_unverified_body))
+                        Text(stringResource(R.string.ui_unverified_audio_caution))
+                    }
                 }
-            }
-        } else {
-            Text(stringResource(R.string.ui_verified_method_notice), style = MaterialTheme.typography.bodySmall)
+            DeviceVerification.SAME_MODEL_ANDROID ->
+                Text(stringResource(R.string.ui_same_model_notice), style = MaterialTheme.typography.bodySmall)
+            DeviceVerification.EXACT_BUILD ->
+                Text(stringResource(R.string.ui_verified_method_notice), style = MaterialTheme.typography.bodySmall)
         }
         Text(stringResource(R.string.ui_check_actual_audio), style = MaterialTheme.typography.bodySmall)
     }

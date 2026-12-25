@@ -32,6 +32,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.izumiapps.cameramute.audiopolicy.ForceUseState
+import com.izumiapps.cameramute.device.DeviceVerification
 import com.izumiapps.cameramute.shizuku.ShizukuConnectionState
 import com.izumiapps.cameramute.ui.theme.CameraMuteAssistTheme
 import org.junit.Assert.assertTrue
@@ -415,13 +416,13 @@ class MainScreenTest {
     }
 
     @Test fun unverified_showsDeviceNotice_andCanEnable() {
-        setContent(ready.copy(deviceUnverified = true))
-        composeRule.onNodeWithText("この機種／OSビルドは未検証です").assertExists()
+        setContent(ready.copy(deviceVerification = DeviceVerification.UNVERIFIED))
+        composeRule.onNodeWithText("この機種／Androidバージョンは未検証です").assertExists()
         composeRule.onNodeWithTag("home-assist").assertIsOff().assertIsEnabled()
     }
 
     @Test fun unverified_zeroWithoutRecord_explainsRebootWithoutClaimingAppIsActive() {
-        setContent(ready.copy(deviceUnverified = true, forceUseState = ForceUseState.UnmanagedUnforced))
+        setContent(ready.copy(deviceVerification = DeviceVerification.UNVERIFIED, forceUseState = ForceUseState.UnmanagedUnforced))
         composeRule.onNodeWithText("変更前の音設定の記録がありません").assertExists()
         composeRule.onNodeWithTag("home-assist").assertDoesNotExist()
         composeRule.onNodeWithText("純正状態に戻す").assertDoesNotExist()
@@ -431,7 +432,7 @@ class MainScreenTest {
     }
 
     @Test fun compatibilityHelp_separatesTestedDeviceFromUnverifiedCandidates() {
-        setContent(ready.copy(deviceUnverified = true))
+        setContent(ready.copy(deviceVerification = DeviceVerification.UNVERIFIED))
         composeRule.onNodeWithTag("menu-compatibility").performScrollTo().performClick()
         composeRule.onNodeWithText("Android 15以降で利用できます", substring = true).assertExists()
         composeRule.onNodeWithText("CPH2797_16.0.10.501(EX01)（記録なしで標準値へ復元可）", substring = true).assertExists()
@@ -439,5 +440,43 @@ class MainScreenTest {
         composeRule.onNodeWithText("A501OP_16.0.5.1001(EX01)（記録なしで標準値へ復元可）", substring = true).assertExists()
         composeRule.onNodeWithText("公開ソースから作成した本アプリの実際の音は未確認です。利用者自身で無音補助中と復元後の音を確認してください。", substring = true).assertExists()
         saveScreenshot("simulated-compatibility-help.png")
+    }
+
+    private val sameModelNotice =
+        "同じ機種・Androidバージョンで確認記録があります（このビルドでは未確認）。写真・動画の音と、復元後の音を確かめてください。"
+
+    @Test fun verification_exactBuild_showsNoHomeNotice_andKeepsRecordInNotes() {
+        setContent(ready)
+        composeRule.onNodeWithText("このビルドでは未確認", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Androidバージョンは未検証です", substring = true).assertDoesNotExist()
+        saveScreenshot("verification-1-exact-home.png")
+        open("menu-notes")
+        composeRule.onNodeWithText("Play版の同じ音設定方式での確認実績", substring = true).performScrollTo().assertIsDisplayed()
+        saveScreenshot("verification-1-exact-notes.png")
+    }
+
+    @Test fun verification_sameModelAndroid_showsSmallNotice_notTheUnverifiedCard() {
+        setContent(ready.copy(deviceVerification = DeviceVerification.SAME_MODEL_ANDROID))
+        composeRule.onNodeWithText(sameModelNotice).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Androidバージョンは未検証です", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("緊急音やアラームを必要とする場面", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithTag("home-assist").assertIsOff().assertIsEnabled()
+        saveScreenshot("verification-2-same-model-home.png")
+        open("menu-notes")
+        composeRule.onNodeWithText(sameModelNotice).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Androidバージョンは未検証です", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("緊急音やアラームを必要とする場面", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Play版の同じ音設定方式での確認実績", substring = true).assertDoesNotExist()
+        saveScreenshot("verification-2-same-model-notes.png")
+    }
+
+    @Test fun verification_unverified_showsWarningOnHomeAndNotes() {
+        setContent(ready.copy(deviceVerification = DeviceVerification.UNVERIFIED))
+        composeRule.onNodeWithText("この機種／Androidバージョンは未検証です").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("このビルドでは未確認", substring = true).assertDoesNotExist()
+        saveScreenshot("verification-3-unverified-home.png")
+        open("menu-notes")
+        composeRule.onNodeWithText("Find X9日本版（Android 16・17）", substring = true).performScrollTo().assertIsDisplayed()
+        saveScreenshot("verification-3-unverified-notes.png")
     }
 }

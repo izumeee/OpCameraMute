@@ -1,5 +1,6 @@
 package com.izumiapps.cameramute.device
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,7 +16,6 @@ class DeviceGuardTest {
     @Test fun `production registry verifies the physically tested Find X9 build`() {
         val guard = observedGuard(observedFindX9)
         assertTrue(guard.isVerified)
-        assertFalse(guard.isUnverified)
         assertTrue(guard.canRestoreWithoutRecord)
     }
 
@@ -41,7 +41,6 @@ class DeviceGuardTest {
     @Test fun `production registry verifies the physically tested Reno13 A build`() {
         val guard = observedGuard(observedReno13A)
         assertTrue(guard.isVerified)
-        assertFalse(guard.isUnverified)
         assertTrue(guard.canRestoreWithoutRecord)
     }
 
@@ -59,7 +58,6 @@ class DeviceGuardTest {
         )) {
             val guard = observedGuard(changed)
             assertFalse(guard.isVerified)
-            assertTrue(guard.isUnverified)
             assertFalse(guard.canRestoreWithoutRecord)
         }
     }
@@ -68,7 +66,6 @@ class DeviceGuardTest {
         for (fingerprint in listOf("", "unknown")) {
             val guard = observedGuard(observedFindX9.copy(fingerprint = fingerprint))
             assertFalse(guard.isVerified)
-            assertTrue(guard.isUnverified)
         }
     }
 
@@ -79,6 +76,70 @@ class DeviceGuardTest {
         currentManufacturer = "OPPO",
         currentBrand = "OPPO",
         currentSdkInt = device.sdkInt ?: 36,
+    )
+
+    @Test fun `another build of a recorded model and Android version is only a same model record`() {
+        for ((model, sdk, fingerprint) in listOf(
+            Triple("CPH2797", 36, "OPPO/CPH2797/OP5E8BL1:16/BP2A.250605.015/B.R4T3_JP.next:user/release-keys"),
+            Triple("CPH2797", 37, "OPPO/CPH2797/OP5E8BL1:17/CP2A.260605.016/B.R4T3_JP.next:user/release-keys"),
+            // Reno13 Aの16.0.5.1303は未登録。
+            Triple("A501OP", 36, "OPPO/A501OP/OP5EC7L1:16/BP2A.250605.015/V.R4T2.282ed5a-118f28-161fc3:user/release-keys"),
+        )) {
+            val guard = otaGuard(model, sdk, fingerprint)
+            assertEquals(DeviceVerification.SAME_MODEL_ANDROID, guard.verification)
+            assertFalse(guard.isVerified)
+            assertFalse(guard.canRestoreWithoutRecord)
+        }
+    }
+
+    @Test fun `other model Android version maker region or unknown fingerprint is unverified`() {
+        val x9 = "OPPO/CPH2797/OP5E8BL1:16/BP2A.250605.015/B.R4T3_JP.next:user/release-keys"
+        val reno = "OPPO/A501OP/OP5EC7L1:16/BP2A.250605.015/V.R4T2.next:user/release-keys"
+        for (guard in listOf(
+            otaGuard("CPH2841", 36, x9),
+            otaGuard("CPH2797", 35, x9),
+            otaGuard("CPH2797", 38, x9),
+            otaGuard("A501OP", 35, reno),
+            otaGuard("A501OP", 37, reno),
+            otaGuard("A501OP", 36, reno, manufacturer = "Pixel"),
+            otaGuard("CPH2797", 36, "OPPO/CPH2797/OP5E8BL1:16/BP2A.250605.015/B.R4T3.next:user/release-keys"),
+            otaGuard("CPH2797", 37, "OPPO/CPH2797/OP5E8BL1:17/CP2A.260605.016/B.R4T3.next:user/release-keys"),
+            otaGuard("CPH2797", 36, ""),
+            otaGuard("A501OP", 36, "unknown"),
+        )) {
+            assertEquals(DeviceVerification.UNVERIFIED, guard.verification)
+        }
+    }
+
+    @Test fun `every production record matches its own Android version exactly and after an update`() {
+        for (record in VerifiedDevices.all) {
+            val sdkInt = checkNotNull(record.recordedSdkInt)
+            val exact = DeviceGuard(record.model, record.display, currentManufacturer = "OPPO",
+                currentFingerprint = record.fingerprint.orEmpty(), currentSdkInt = sdkInt)
+            assertEquals(DeviceVerification.EXACT_BUILD, exact.verification)
+            // FINGERPRINTの「:16/」などはAndroidのメジャーバージョン。登録したsdkIntとの対応を確かめる。
+            val release = record.fingerprint.orEmpty().substringAfter(':').substringBefore('/').toInt()
+            assertEquals(release + 20, sdkInt)
+            val updated = otaGuard(record.model, sdkInt, record.fingerprint.orEmpty() + "-next")
+            assertEquals(DeviceVerification.SAME_MODEL_ANDROID, updated.verification)
+            assertFalse(exact.safetyKey == updated.safetyKey)
+        }
+    }
+
+    @Test fun `a record without fingerprint does not extend to other builds`() {
+        val record = VerifiedDevices.reno13A.copy(fingerprint = null)
+        val guard = DeviceGuard(record.model, "other-build", listOf(record), currentManufacturer = "OPPO",
+            currentFingerprint = "other-fingerprint", currentSdkInt = 36)
+        assertEquals(DeviceVerification.UNVERIFIED, guard.verification)
+    }
+
+    private fun otaGuard(model: String, sdkInt: Int, fingerprint: String, manufacturer: String = "OPPO") = DeviceGuard(
+        currentModel = model,
+        currentDisplay = "$model-ota-build",
+        currentManufacturer = manufacturer,
+        currentBrand = manufacturer,
+        currentFingerprint = fingerprint,
+        currentSdkInt = sdkInt,
     )
 
     @Test fun `same display with a changed OS fingerprint invalidates saved safety state`() {
@@ -103,13 +164,11 @@ class DeviceGuardTest {
             currentBrand = "OPPO",
         )
         assertFalse(guard.isVerified)
-        assertTrue(guard.isUnverified)
     }
 
     @Test
     fun `different model is unverified`() {
         val guard = DeviceGuard(currentModel = "Pixel_8", currentDisplay = "AP4A.250105.002")
-        assertTrue(guard.isUnverified)
         assertFalse(guard.isVerified)
     }
 
@@ -139,7 +198,6 @@ class DeviceGuardTest {
             currentDisplay = "AP4A.250105.002",
             verifiedDevices = listOf(VerifiedDevices.findX9Jp, other),
         )
-        assertTrue(guard.isUnverified)
         assertFalse(guard.isVerified)
     }
 
@@ -156,7 +214,6 @@ class DeviceGuardTest {
     @Test
     fun `unlisted OPPO model is never called verified`() {
         val guard = DeviceGuard("other", "build", currentManufacturer = "oppo", currentBrand = "OPPO", currentFingerprint = "test-oppo")
-        assertTrue(guard.isUnverified)
         assertFalse(guard.isVerified)
     }
 
@@ -164,12 +221,16 @@ class DeviceGuardTest {
     fun `vendor names and missing identity do not grant verified status`() {
         for (vendor in listOf("", "Oplus", "OnePlus", "realme", "NotOPPO")) {
             assertTrue(DeviceGuard("other", "build", currentManufacturer = vendor,
-                currentBrand = vendor, currentFingerprint = "test-other").isUnverified)
+                currentBrand = vendor, currentFingerprint = "test-other").verification == DeviceVerification.UNVERIFIED)
         }
-        assertTrue(DeviceGuard("", "build", currentManufacturer = "OPPO").isUnverified)
-        assertTrue(DeviceGuard("other", "", currentManufacturer = "OPPO").isUnverified)
-        assertTrue(DeviceGuard("other", "build", currentManufacturer = "OPPO", currentFingerprint = "").isUnverified)
-        assertTrue(DeviceGuard("other", "build", currentManufacturer = "OPPO", currentFingerprint = "unknown").isUnverified)
+        assertEquals(DeviceVerification.UNVERIFIED,
+            DeviceGuard("", "build", currentManufacturer = "OPPO").verification)
+        assertEquals(DeviceVerification.UNVERIFIED,
+            DeviceGuard("other", "", currentManufacturer = "OPPO").verification)
+        assertEquals(DeviceVerification.UNVERIFIED,
+            DeviceGuard("other", "build", currentManufacturer = "OPPO", currentFingerprint = "").verification)
+        assertEquals(DeviceVerification.UNVERIFIED,
+            DeviceGuard("other", "build", currentManufacturer = "OPPO", currentFingerprint = "unknown").verification)
     }
 
     @Test fun `changed fingerprint is unverified even with identical model and display`() {
@@ -177,7 +238,6 @@ class DeviceGuardTest {
         val guard = DeviceGuard(record.model, record.display, listOf(record),
             currentManufacturer = "OPPO", currentFingerprint = "updated-test-fingerprint")
         assertFalse(guard.isVerified)
-        assertTrue(guard.isUnverified)
     }
 
     @Test fun `historical record without fingerprint never grants verified exception`() {
@@ -185,6 +245,5 @@ class DeviceGuardTest {
         val guard = DeviceGuard(record.model, record.display, verifiedDevices = listOf(record),
             currentManufacturer = "OPPO", currentFingerprint = observedFindX9.fingerprint!!)
         assertFalse(guard.isVerified)
-        assertTrue(guard.isUnverified)
     }
 }

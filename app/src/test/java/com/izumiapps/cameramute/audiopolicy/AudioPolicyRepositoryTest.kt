@@ -1,6 +1,7 @@
 package com.izumiapps.cameramute.audiopolicy
 
 import com.izumiapps.cameramute.device.DeviceGuard
+import com.izumiapps.cameramute.device.DeviceVerification
 import com.izumiapps.cameramute.device.VerifiedDevices
 import com.izumiapps.cameramute.device.VerifiedTestDevice
 import com.izumiapps.cameramute.shizuku.ShizukuConnectionState
@@ -294,6 +295,20 @@ class AudioPolicyRepositoryTest {
         assertEquals(ForceUseState.MuteAssistActive, (repo.refreshState() as RepositoryResult.Success).value)
         assertEquals(ForceUseState.GenuineEnforced, (repo.restoreGenuine() as RepositoryResult.Success).value)
         assertEquals(11, port.setCalledWith)
+    }
+
+    @Test fun `same model and Android record never allows journal-free restoration`() = runTest {
+        for (record in VerifiedDevices.all) {
+            val guard = DeviceGuard(record.model, "ota-build", currentManufacturer = "OPPO",
+                currentFingerprint = record.fingerprint.orEmpty() + "-next",
+                currentSdkInt = checkNotNull(record.recordedSdkInt))
+            assertEquals(DeviceVerification.SAME_MODEL_ANDROID, guard.verification)
+            val port = FakePort(0)
+            val repo = AudioPolicyRepository(FakeShizukuGateway(), guard, MemoryAudioRecoveryStore()) { port }
+            assertEquals(ForceUseState.UnmanagedUnforced, (repo.refreshState() as RepositoryResult.Success).value)
+            assertTrue(repo.restoreGenuine() is RepositoryResult.Failure)
+            assertNull(port.setCalledWith)
+        }
     }
 
     @Test fun `same model and display with another fingerprint cannot use journal-free restoration`() = runTest {
