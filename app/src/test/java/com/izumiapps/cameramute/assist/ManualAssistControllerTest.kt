@@ -105,6 +105,7 @@ private class ControllerFakeShizukuGateway(
 
 private class ControllerSafetyStore(
     override var consentAccepted: Boolean = true,
+    override var observedActive: Boolean = false,
 ) : AssistSafetyStore
 
 private class ControllerNotifications(
@@ -244,11 +245,52 @@ class ManualAssistControllerTest {
         assertEquals(0, fixture.port.restoreWriteCount)
         assertEquals(ForceUseState.UnmanagedUnforced, fixture.controller.state.value.forceUseState)
         val message = fixture.controller.state.value.lastMessage.orEmpty()
+        assertTrue(message.contains("端末を再起動してください"))
+        assertTrue(message.contains("再起動の後も同じ表示なら、元に戻っていないことがあります"))
         assertTrue(message.contains("元々この設定の端末では操作は不要です"))
         assertTrue(message.contains("他のアプリで変更した場合はそのアプリで戻し"))
         assertTrue(message.contains("元の値を推測して変更することはありません"))
-        assertTrue(message.contains("本アプリで変更した後に記録を失った場合は、端末を再起動して設定と実際の音を確認してください"))
-        assertTrue(message.contains("再起動で元に戻るとは限りません"))
+    }
+
+    @Test
+    fun `restore stays pending while disconnected after mute assist was enabled`() = runTest {
+        val safety = ControllerSafetyStore()
+        val fixture = controllerFixture(UnconfinedTestDispatcher(testScheduler), safety = safety)
+
+        assertTrue(fixture.controller.enable())
+        assertTrue(fixture.controller.state.value.restorePending)
+        assertTrue(safety.observedActive)
+
+        fixture.gateway.connectionState.value = ShizukuConnectionState.NOT_AVAILABLE
+        fixture.controller.refresh()
+        assertTrue(fixture.controller.state.value.restorePending)
+    }
+
+    @Test
+    fun `verified restore clears the pending restore`() = runTest {
+        val safety = ControllerSafetyStore()
+        val fixture = controllerFixture(UnconfinedTestDispatcher(testScheduler), safety = safety)
+        assertTrue(fixture.controller.enable())
+
+        assertTrue(fixture.controller.restore())
+
+        assertFalse(fixture.controller.state.value.restorePending)
+        assertFalse(safety.observedActive)
+    }
+
+    @Test
+    fun `saved original value alone marks restore as pending before connecting`() = runTest {
+        val gateway = ControllerFakeShizukuGateway()
+        gateway.connectionState.value = ShizukuConnectionState.NOT_AVAILABLE
+        val fixture = controllerFixture(
+            UnconfinedTestDispatcher(testScheduler),
+            gateway = gateway,
+            recoveryOriginal = AudioPolicyConstants.CONFIG_FORCE_SYSTEM_ENFORCED,
+        )
+
+        fixture.controller.refresh()
+
+        assertTrue(fixture.controller.state.value.restorePending)
     }
 
     @Test

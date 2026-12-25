@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ホーム画面：今の状態と、次に押す1つの操作 -->
+    <string name="home_checking">確認しています…</string>
+    <string name="home_assist">無音補助</string>
+    <string name="home_assist_on">オン</string>
+    <string name="home_assist_off">オフ</string>
+    <string name="home_assist_checking">確認中</string>
+    <string name="home_restore_note">自動では解除されません。使い終わったらオフにして、純正状態に戻してください。</string>
+    <string name="home_active_shizuku_note">無音補助がオンの間は、Shizukuを停止しないでください。</string>
+    <string name="home_active_notifications_off">状態通知がオフのため、通知からは戻せません。</string>
+    <string name="home_active_ringer_normal">着信モードが通常に戻っています。サイレントまたはバイブにしないと、無音補助の効果が得られない場合があります。</string>
+    <string name="home_read_unconfirmed_banner">今の音設定を確認できません。ホームで「状態を再確認」を押してください。</string>
+    <string name="home_unconfirmed_banner">接続が切れたため、今の音設定を確認できません。無音補助は自動では戻りません。ホームで接続し直してから戻してください。</string>
+    <string name="home_unexpected_restore_unconfirmed">音設定が変更されたままで、復元を確認できていない可能性があります。端末を再起動して、写真・動画の実際の音を確認してください。再起動で元に戻るとは限りません。</string>
+    <string name="home_active_banner">無音補助中です。使用後はホームでオフにして、純正状態に戻してください。</string>
+
+    <!-- ホーム画面：準備の手順 -->
+    <string name="home_setup_title">無音補助を使う準備</string>
+    <string name="home_setup_step_connect">端末に接続する</string>
+    <string name="home_setup_step_consent">注意事項を確認する</string>
+    <string name="home_setup_step_notifications">状態通知を許可する</string>
+    <string name="home_setup_step_silent">サイレント／バイブにする</string>
+    <string name="home_setup_done">完了</string>
+    <string name="home_setup_connect_shizuku">Shizukuアプリを開いて「開始」を押し、このアプリに戻ってください。</string>
+    <string name="home_setup_restart_shizuku">本アプリはroot方式のShizukuには対応していません。Shizukuを停止し、ワイヤレスデバッグまたはADBで起動し直してください。</string>
+    <string name="home_setup_allow_shizuku">Shizukuの確認画面で「許可」を選んでください。</string>
+    <string name="home_setup_state_unknown">音設定は未確認です。接続後、無音補助がオンならオフにして純正状態に戻してください。</string>
+    <string name="home_setup_action_consent">注意事項を読む</string>
+    <string name="home_setup_notifications">無音補助中は通知から純正状態に戻せます。</string>
+    <string name="home_setup_notification_channel">通知を許可しても次へ進めないときは、通知設定で「無音補助 状態通知」がオンか確認してください。</string>
+    <string name="home_setup_silent">通常モードのままでは無音にできません。切り替えて戻ると、自動で確認します。</string>
+
+    <!-- ホーム画面：その他の画面への入口 -->
+    <string name="menu_notes">注意事項</string>
+    <string name="menu_support">ヘルプ・その他</string>
+    <string name="menu_about">アプリについて</string>
+    <string name="about_version">バージョン %1$s（%2$d）</string>
+    <string name="menu_back">戻る</string>
+</resources>
