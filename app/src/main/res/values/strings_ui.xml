@@ -8,13 +8,14 @@
     <string name="ui_compatibility_title">対応機種と復元の案内</string>
     <string name="ui_action_allow_notifications">通知を許可する</string>
     <string name="ui_action_open_notification_settings">通知設定を開く</string>
-    <string name="ui_unverified_title">この機種／OSビルドは未検証です</string>
-    <string name="ui_unverified_body">Play版の同じ音設定方式での確認実績は、Find X9日本版とReno13 Aの指定ビルドに限られます。公開ソースから作成した本アプリの実際の音は未確認です。この端末での効果や他の音への影響は、利用者自身で確認してください。設定値の取得成功は動作保証ではありません。</string>
+    <string name="ui_unverified_title">この機種／Androidバージョンは未検証です</string>
+    <string name="ui_unverified_body">Play版の同じ音設定方式での確認記録があるのは、Find X9日本版（Android 16・17）とReno13 A（Android 16）です。公開ソースから作成した本アプリの実際の音は未確認です。この端末での効果や他の音への影響は、利用者自身で確認してください。設定値の取得成功は動作保証ではありません。</string>
     <string name="ui_unverified_audio_caution">緊急音やアラームを必要とする場面では試さず、写真・動画の音と復元後の音を実際に確認してください。</string>
+    <string name="ui_same_model_notice">同じ機種・Androidバージョンで確認記録があります（このビルドでは未確認）。写真・動画の音と、復元後の音を確かめてください。</string>
     <string name="ui_verified_method_notice">Play版の同じ音設定方式での確認実績：Find X9日本版・Reno13 Aの指定ビルド。本アプリの実際の音は未確認です。利用者自身で確認してください。</string>
     <string name="ui_check_actual_audio">設定値の確認だけでは実際の音は判定できません。写真・動画の音と手動復元後の音を実際に確認してください。</string>
     <string name="ui_action_privacy_policy">プライバシーポリシー</string>
-    <string name="ui_compatibility_body">Android 15以降で利用できます。機種名・OSビルドによる利用制限はありません。\n\nFind X9日本版（CPH2797）とReno13 A（A501OP）で、Play版の同じ音設定方式の動作報告があります。Find X9日本版のColorOS 17での報告はPlay版1.0.6（11）によるものです。\n本アプリでの復元条件はビルドごとに異なります。\n\n%1$s\n\n記録なしで標準値へ復元できるのは、該当する機種名・ビルド表示・ビルド識別情報が完全に一致する場合だけです。その他のビルドでは、本アプリが保存した変更前の記録が必要です。\n\n公開ソースから作成した本アプリの実際の音は未確認です。利用者自身で無音補助中と復元後の音を確認してください。\n\n未検証の端末でも、端末側API・現在値・変更前の値の保存を確認できる場合に利用できます。OTA後や再起動後は、設定と写真・動画の実際の音を再確認してください。</string>
+    <string name="ui_compatibility_body">Android 15以降で利用できます。機種名・OSビルドによる利用制限はありません。\n\nFind X9日本版（CPH2797）とReno13 A（A501OP）で、Play版の同じ音設定方式の動作報告があります。Find X9日本版のColorOS 17での報告はPlay版1.0.6（11）によるものです。\n本アプリでの復元条件はビルドごとに異なります。\n\n%1$s\n\n記録なしで標準値へ復元できるのは、該当する機種名・ビルド表示・ビルド識別情報が完全に一致する場合だけです。その他のビルドでは、本アプリが保存した変更前の記録が必要です。\n\n公開ソースから作成した本アプリの実際の音は未確認です。利用者自身で無音補助中と復元後の音を確認してください。\n\n一覧と同じ機種・Androidバージョンの別のビルドは未確認、それ以外は未検証です。どちらも、端末側API・現在値・変更前の値の保存を確認できる場合に利用できます。OS更新や再起動の後は、設定と写真・動画の実際の音、復元後の音を確かめてください。</string>
     <string name="ui_build_restore_without_record">%1$s（記録なしで標準値へ復元可）</string>
     <string name="ui_build_restore_with_record">%1$s（復元には変更前の記録が必要）</string>
     <string name="ui_action_open_source_licenses">オープンソースライセンス</string>

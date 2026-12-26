@@ -109,7 +109,7 @@ class MainViewModel(
         val assistBusy = pendingOperations > 0 || assist.isBusy
         return MainUiState(
             shizukuState = connection,
-            deviceUnverified = deviceGuard.isUnverified,
+            deviceVerification = deviceGuard.verification,
             deviceModel = deviceGuard.current.model,
             deviceDisplay = deviceGuard.current.display,
             forceUseState = assist.forceUseState.takeIf {

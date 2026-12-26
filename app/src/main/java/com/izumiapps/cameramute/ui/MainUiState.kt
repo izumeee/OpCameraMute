@@ -1,11 +1,12 @@
 package com.izumiapps.cameramute.ui
 
 import com.izumiapps.cameramute.audiopolicy.ForceUseState
+import com.izumiapps.cameramute.device.DeviceVerification
 import com.izumiapps.cameramute.shizuku.ShizukuConnectionState
 
 data class MainUiState(
     val shizukuState: ShizukuConnectionState = ShizukuConnectionState.NOT_AVAILABLE,
-    val deviceUnverified: Boolean = false,
+    val deviceVerification: DeviceVerification = DeviceVerification.EXACT_BUILD,
     val deviceModel: String = "",
     val deviceDisplay: String = "",
     val forceUseState: ForceUseState? = null,

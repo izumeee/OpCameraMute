@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.izumiapps.cameramute.R
+import com.izumiapps.cameramute.device.DeviceVerification
 
 /** ホーム画面の操作。[onEnable] と [onRestore] は、操作を受け付けたかを返す。 */
 internal class HomeActions(
@@ -56,7 +57,10 @@ internal fun HomeContent(uiState: MainUiState, actions: HomeActions) {
             HomeStage.ATTENTION -> AttentionCard(uiState, actions)
         }
         ResultMessages(uiState, hideUnavailable)
-        if (uiState.deviceUnverified) {
+        if (uiState.deviceVerification == DeviceVerification.SAME_MODEL_ANDROID) {
+            Text(stringResource(R.string.ui_same_model_notice), style = MaterialTheme.typography.bodySmall)
+        }
+        if (uiState.deviceVerification == DeviceVerification.UNVERIFIED) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.ui_unverified_title), style = MaterialTheme.typography.titleSmall)

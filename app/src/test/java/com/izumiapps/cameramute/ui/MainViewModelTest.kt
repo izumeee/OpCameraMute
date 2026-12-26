@@ -23,6 +23,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import com.izumiapps.cameramute.device.DeviceVerification
+import com.izumiapps.cameramute.device.DeviceGuard
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers as KotlinDispatchers
 import org.junit.After
@@ -107,10 +109,10 @@ class MainViewModelTest {
         initialConnection: ShizukuConnectionState = ShizukuConnectionState.READY,
         repositoryDispatcher: CoroutineDispatcher = testDispatcher,
         notifications: FakeNotifications = FakeNotifications(),
+        guard: DeviceGuard = VerifiedTestDevice.guard(),
     ): Fixture {
         val port = FakePort(initialValue)
         val gateway = FakeShizukuGateway(initialConnection)
-        val guard = VerifiedTestDevice.guard()
         val repository = AudioPolicyRepository(
             shizukuGateway = gateway,
             deviceGuard = guard,
@@ -130,6 +132,21 @@ class MainViewModelTest {
             port = port,
             gateway = gateway,
         )
+    }
+
+    @Test
+    fun `device verification is published in three levels`() = runTest {
+        val record = VerifiedTestDevice.record.copy(recordedSdkInt = 36)
+        for ((model, fingerprint, expected) in listOf(
+            Triple(record.model, record.fingerprint!!, DeviceVerification.EXACT_BUILD),
+            Triple(record.model, "ota-fingerprint", DeviceVerification.SAME_MODEL_ANDROID),
+            Triple("other", "ota-fingerprint", DeviceVerification.UNVERIFIED),
+        )) {
+            val fixture = createFixture(guard = DeviceGuard(model, record.display, listOf(record),
+                currentManufacturer = "OPPO", currentFingerprint = fingerprint, currentSdkInt = 36))
+            testScheduler.advanceUntilIdle()
+            assertEquals(expected, fixture.viewModel.uiState.value.deviceVerification)
+        }
     }
 
     @Test

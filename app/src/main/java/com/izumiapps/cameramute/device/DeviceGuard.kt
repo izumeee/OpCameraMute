@@ -9,14 +9,32 @@ data class SupportedDevice(
     val fingerprint: String? = null,
     val sdkInt: Int? = null,
     val canRestoreWithoutRecord: Boolean = false,
+    /** 確認時のAndroid。表示の判定にだけ使い、完全一致と復元の例外の条件には加えない。 */
+    val recordedSdkInt: Int? = sdkInt,
+    /** 型番だけでは地域版を区別できない機種で、FINGERPRINTに含まれるべき文字列。表示の判定にだけ使う。 */
+    val fingerprintMarker: String? = null,
 )
+
+/** 画面に出す検証状況。復元の例外や安全キーの判定には使わない。 */
+enum class DeviceVerification {
+    /** 機種名・ビルド表示・FINGERPRINTが登録した組と完全一致。 */
+    EXACT_BUILD,
+
+    /** 同じ機種・Androidバージョンに確認記録があるが、このビルドでは未確認。 */
+    SAME_MODEL_ANDROID,
+
+    UNVERIFIED,
+}
 
 /**
  * Play版の同じ音設定方式について実機での確認・報告があるモデルとビルド。
- * 他機種・OTA後は未検証として扱い、設定値の取得成功だけでここへ追加しない。
+ * 他機種・OTA後のビルドを確認済みとは扱わず、設定値の取得成功だけでここへ追加しない。
  * 現方式の確認範囲は実機試験記録に限定する。raw Binder番号の一般化は禁止。
  */
 object VerifiedDevices {
+    /** Find X9（CPH2797）は海外版も同じ型番のため、日本版の登録ビルドにある文字列を条件にする。 */
+    private const val JP_FINGERPRINT_MARKER = "_JP."
+
     /** OPPO Find X9 日本版。Play版で無音化・復元を確認したビルド。 */
     val findX9Jp = SupportedDevice(
         model = "CPH2797",
@@ -24,6 +42,8 @@ object VerifiedDevices {
         // 新方式のオン・復元と実音、権限取消・Shizuku停止・再接続を確認した識別情報。
         fingerprint = "OPPO/CPH2797/OP5E8BL1:16/BP2A.250605.015/B.R4T3_JP.d15960_182c05d_17ca7dc:user/release-keys",
         canRestoreWithoutRecord = true,
+        recordedSdkInt = 36,
+        fingerprintMarker = JP_FINGERPRINT_MARKER,
     )
 
     /** Find X9日本版。Play版1.0.6（11）で正常動作の実機報告がある。 */
@@ -32,6 +52,7 @@ object VerifiedDevices {
         display = "CPH2797_17.0.1.200(EX01)",
         fingerprint = "OPPO/CPH2797/OP5E8BL1:17/CP2A.260605.016/B.R4T3_JP.2725d79-5881e-58b40:user/release-keys",
         sdkInt = 37,
+        fingerprintMarker = JP_FINGERPRINT_MARKER,
     )
 
     /** OPPO Reno13 A。Play版の同じ音設定方式で動作確認したビルド。 */
@@ -41,6 +62,7 @@ object VerifiedDevices {
         // 新方式のオン・復元と実音を開発者が実機で確認した識別情報。
         fingerprint = "OPPO/A501OP/OP5EC7L1:16/BP2A.250605.015/V.R4T2.1ed97e5_552621_52974b:user/release-keys",
         canRestoreWithoutRecord = true,
+        recordedSdkInt = 36,
     )
 
     val all: List<SupportedDevice> = listOf(
@@ -64,7 +86,7 @@ class DeviceGuard(
     private val currentManufacturer: String = Build.MANUFACTURER.orEmpty(),
     private val currentBrand: String = Build.BRAND.orEmpty(),
     private val currentFingerprint: String = Build.FINGERPRINT.orEmpty(),
-    currentSdkInt: Int = Build.VERSION.SDK_INT,
+    private val currentSdkInt: Int = Build.VERSION.SDK_INT,
 ) {
     val current: DeviceInfo
         get() = DeviceInfo(currentModel, currentDisplay)
@@ -81,8 +103,20 @@ class DeviceGuard(
     val canRestoreWithoutRecord: Boolean
         get() = matchedDevice?.canRestoreWithoutRecord == true
 
-    val isUnverified: Boolean
-        get() = !isVerified
+    val verification: DeviceVerification
+        get() = when {
+            isVerified -> DeviceVerification.EXACT_BUILD
+            hasSameModelAndroidRecord() -> DeviceVerification.SAME_MODEL_ANDROID
+            else -> DeviceVerification.UNVERIFIED
+        }
+
+    private fun hasSameModelAndroidRecord(): Boolean =
+        currentManufacturer.equals("OPPO", ignoreCase = true) &&
+            currentFingerprint.isNotBlank() && currentFingerprint != Build.UNKNOWN &&
+            verifiedDevices.any {
+                !it.fingerprint.isNullOrBlank() && it.model == currentModel && it.recordedSdkInt == currentSdkInt &&
+                    (it.fingerprintMarker == null || it.fingerprintMarker in currentFingerprint)
+            }
 
     /** 同意・実音確認・復元記録をOTAや操作方式の変更後へ引き継がない。 */
     val safetyKey: String
