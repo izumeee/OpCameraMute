@@ -329,4 +329,24 @@ class MainViewModelTest {
         assertEquals(ForceUseState.GenuineEnforced, fixture.viewModel.uiState.value.forceUseState)
         observer.cancel()
     }
+
+    @Test
+    fun `reason for a refused tile tap stays on screen through the automatic refresh when the app opens`() = runTest {
+        val notifications = FakeNotifications().apply { available = false }
+        val fixture = createFixture(notifications = notifications)
+        testDispatcher.scheduler.advanceUntilIdle()
+        val toggled = async { fixture.controller.toggle() }
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(toggled.await())
+        val reason = fixture.viewModel.uiState.value.lastMessage
+        assertTrue(reason != null)
+
+        fixture.viewModel.autoRefresh()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(reason, fixture.viewModel.uiState.value.lastMessage)
+
+        fixture.viewModel.dismissTileNotice()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertNull(fixture.viewModel.uiState.value.lastMessage)
+    }
 }

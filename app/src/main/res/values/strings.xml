@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">オッポカメラ無音化（非公式）</string>
-    <string name="tile_label">オッポカメラ無音化（非公式）</string>
+    <string name="app_name">オポミューター</string>
+    <!-- 追加一覧の名前（serviceのlabel）。ColorOSは「無音補助-アプリ名」と表示する。 -->
+    <string name="tile_label">無音補助</string>
+    <!-- コントロールセンターに置いた後の名前。追加一覧の表示とそろえる。 -->
+    <string name="tile_placed_label">無音補助-オポミューター</string>
+    <!-- 次の3つは画面に出さず、「！」のアイコンの意味を読み上げで伝える。 -->
+    <string name="tile_status_disconnected">未接続</string>
+    <string name="tile_status_ringer_normal">音が鳴ります</string>
+    <string name="tile_status_needs_check">要確認</string>
     <string name="affiliation_disclaimer">個人開発の非公式アプリです。OPPO・Shizukuの開発元とは提携していません。OPPOおよびAndroidは、各権利者の商標または登録商標です。</string>
 
     <!-- 状態表示 -->
@@ -32,7 +39,7 @@
     <string name="shizuku_help_start_body">Wi-Fiに接続し、設定 → 開発者向けオプション → 「ワイヤレスデバッグ」をONにします。Shizukuアプリの案内に従ってペアリングし、「開始」を押してください。端末の再起動後はShizukuを再び開始します。本アプリはADBで起動したShizukuを使用し、root方式には対応していません。</string>
     <string name="shizuku_help_oppo_setup_title">② OPPOの権限制限を解除する</string>
     <string name="shizuku_help_oppo_setup_body">設定 → 開発者向けオプションで「認可の監視を無効化」をONにしてください。Reno13 Aではこの名前で表示され、英語表記は「Disable permission monitoring」です。\n\n機種・ColorOSによっては「Disable system optimization」と表示されます。日本語で見つからない場合は、一時的に端末の言語を英語にして確認してください。設定後は元の言語に戻せます。\n\nこれは本アプリへの権限許可とは別の、端末側の開発者設定です。Shizukuの権限が制限されるのを防ぐため、起動前に確認します。すでにShizukuを起動している場合は、設定後にShizukuを停止して開始し直してください。</string>
-    <string name="shizuku_help_authorize_title">④ オッポカメラ無音化（非公式）に権限を許可する</string>
+    <string name="shizuku_help_authorize_title">④ オポミューターに権限を許可する</string>
     <string name="shizuku_help_authorize_body">この説明を閉じ、ホームの「Shizukuの権限を許可」を押して、Shizukuの確認画面で許可してください。その後、「状態を再確認」で音の設定を読み取れることを確認します。「adbの権限が制限されています」と表示されたら、②の設定とShizukuの再起動を確認してください。</string>
 
     <!-- 通知 -->

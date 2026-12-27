@@ -36,7 +36,7 @@ class MainViewModel(
         viewModelScope.launch {
             shizukuGateway.connectionState.collect {
                 if (it == ShizukuConnectionState.READY) {
-                    runAssistOperation(refreshOnly = true) { controller.refresh() }
+                    autoRefresh()
                 } else {
                     publishCurrentState()
                 }
@@ -45,6 +45,11 @@ class MainViewModel(
     }
 
     fun refresh() = runAssistOperation(refreshOnly = true) { controller.refresh() }
+
+    /** 起動・画面復帰・接続時の再確認。タイルで断った理由は残す。 */
+    fun autoRefresh() = runAssistOperation(refreshOnly = true) { controller.refresh(keepTileNotice = true) }
+
+    fun dismissTileNotice() = controller.dismissTileNotice()
 
     /**
      * 再描画の前に同じタップが届いても、音設定の操作を重ねて予約しない。
@@ -124,7 +129,7 @@ class MainViewModel(
             notificationPermissionGranted = assist.notificationAvailable,
             consentAccepted = assist.consentAccepted,
             silentOrVibrate = assist.silentOrVibrate,
-            lastMessage = assist.lastMessage.takeUnless { assistBusy },
+            lastMessage = (assist.lastMessage ?: assist.tileNotice).takeUnless { assistBusy },
         )
     }
 

@@ -152,7 +152,7 @@ class MainScreenTest {
 
     @Test fun sourcePublishedVersion_showsAppTitle() {
         setContent(ready)
-        val title = composeRule.onNodeWithText("オッポカメラ無音化（非公式）")
+        val title = composeRule.onNodeWithText("オポミューター")
         title.assertExists()
         // 文字を拡大した専用エミュレーターでは省略を許容し、標準倍率ではアプリ名が省略されないことを確認する。
         if (expectedFontScale() <= 1f) {
@@ -310,7 +310,7 @@ class MainScreenTest {
         open("menu-support")
         composeRule.onNodeWithText("Shizukuの準備方法を見る").performClick()
         composeRule.onNodeWithText("② OPPOの権限制限を解除する").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("④ オッポカメラ無音化（非公式）に権限を許可する").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("④ オポミューターに権限を許可する").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("閉じる").performClick()
         composeRule.onNodeWithText("Shizukuの準備方法").assertDoesNotExist()
     }

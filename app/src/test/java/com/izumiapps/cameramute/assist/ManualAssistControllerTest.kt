@@ -12,6 +12,7 @@ import com.izumiapps.cameramute.device.DeviceGuard
 import com.izumiapps.cameramute.device.VerifiedTestDevice
 import com.izumiapps.cameramute.shizuku.ShizukuConnectionState
 import com.izumiapps.cameramute.shizuku.ShizukuGateway
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Delay
 import kotlinx.coroutines.InternalCoroutinesApi
@@ -504,7 +505,7 @@ class ManualAssistControllerTest {
         val operations = listOf<suspend () -> Boolean>(
             fixture.controller::enable,
             fixture.controller::restore,
-            fixture.controller::toggle,
+            { fixture.controller.toggle() },
         )
 
         for (operation in operations) {
@@ -920,4 +921,78 @@ class ManualAssistControllerTest {
         assertFalse(notifications.restoreFailureVisible)
     }
 
+
+    @Test
+    fun `locked tile asks to unlock only to enable and changes nothing until then`() = runTest {
+        val fixture = controllerFixture(UnconfinedTestDispatcher(testScheduler))
+        var unlockRequests = 0
+
+        assertTrue(fixture.controller.toggle(isLocked = { true }, onUnlockRequired = { unlockRequests += 1 }))
+
+        assertEquals(1, unlockRequests)
+        assertEquals(0, fixture.port.enableWriteCount)
+        assertTrue(fixture.controller.enableFromTile())
+        assertEquals(AudioPolicyConstants.CONFIG_FORCE_NONE, fixture.port.value)
+        // 解除を待つ間にオンになっていても、オフへは切り替えない。
+        assertTrue(fixture.controller.enableFromTile())
+        assertEquals(0, fixture.port.restoreWriteCount)
+    }
+
+    @Test
+    fun `locked tile turns off without asking to unlock`() = runTest {
+        val fixture = controllerFixture(UnconfinedTestDispatcher(testScheduler))
+        assertTrue(fixture.controller.enable())
+
+        assertTrue(fixture.controller.toggle(isLocked = { true }, onUnlockRequired = { error("unlock") }))
+
+        assertEquals(AudioPolicyConstants.CONFIG_FORCE_SYSTEM_ENFORCED, fixture.port.value)
+    }
+
+    @Test
+    fun `tile does not enable after unlock when audio was switched while waiting`() = runTest {
+        val fixture = controllerFixture(UnconfinedTestDispatcher(testScheduler))
+        assertTrue(fixture.controller.toggle(isLocked = { true }))
+
+        // 解除の通知が届く前に、アプリでオンにしてから戻した。
+        assertTrue(fixture.controller.enable())
+        assertTrue(fixture.controller.restore())
+        assertTrue(fixture.controller.enableFromTile())
+
+        assertEquals(1, fixture.port.enableWriteCount)
+        assertEquals(AudioPolicyConstants.CONFIG_FORCE_SYSTEM_ENFORCED, fixture.port.value)
+    }
+
+    @Test
+    fun `tile taps during an operation do not undo the enable`() = runTest {
+        val connected = CompletableDeferred<Unit>()
+        val fixture = controllerFixture(UnconfinedTestDispatcher(testScheduler), beforePort = { connected.await() })
+        val first = async { fixture.controller.toggle() }
+        runCurrent()
+
+        assertTrue(fixture.controller.toggle())
+        connected.complete(Unit)
+
+        assertTrue(first.await())
+        assertEquals(1, fixture.port.enableWriteCount)
+        assertEquals(AudioPolicyConstants.CONFIG_FORCE_NONE, fixture.port.value)
+    }
+
+    @Test
+    fun `tile reason survives automatic refreshes until the screen is left or another operation runs`() = runTest {
+        val fixture = controllerFixture(UnconfinedTestDispatcher(testScheduler), silentOrVibrate = { false })
+        assertFalse(fixture.controller.toggle())
+        val reason = fixture.controller.state.value.lastMessage
+        assertTrue(reason.orEmpty().contains("サイレント"))
+
+        fixture.controller.refresh(keepTileNotice = true)
+        assertNull(fixture.controller.state.value.lastMessage)
+        assertEquals(reason, fixture.controller.state.value.tileNotice)
+
+        fixture.controller.dismissTileNotice()
+        assertNull(fixture.controller.state.value.tileNotice)
+
+        assertFalse(fixture.controller.toggle())
+        fixture.controller.refresh()
+        assertNull(fixture.controller.state.value.tileNotice)
+    }
 }
