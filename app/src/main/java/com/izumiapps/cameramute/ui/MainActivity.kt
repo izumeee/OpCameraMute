@@ -1,6 +1,7 @@
 package com.izumiapps.cameramute.ui
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.ActivityNotFoundException
 import android.widget.Toast
@@ -14,6 +15,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.izumiapps.cameramute.CameraSoundAssistApp
@@ -27,12 +30,27 @@ class MainActivity : ComponentActivity() {
     }
 
     private val notificationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-            viewModel.refresh()
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            // 許可の画面では画面を離れた扱いにならないため、解決した理由はここで取り下げる。
+            if (granted) viewModel.dismissTileNotice()
+            viewModel.autoRefresh()
         }
+
+    /** タイルから開かれ、理由と次の操作があるホームを出す。 */
+    private var showHomeRequested by mutableStateOf(false)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.wantsHome()) showHomeRequested = true
+    }
+
+    private fun Intent.wantsHome(): Boolean = getBooleanExtra(EXTRA_SHOW_HOME, false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 作り直し（回転など）では開いていた画面のままにし、まだ処理していない要求だけを引き継ぐ。
+        showHomeRequested = savedInstanceState?.getBoolean(STATE_SHOW_HOME_REQUESTED) ?: intent.wantsHome()
         enableEdgeToEdge()
 
         setContent {
@@ -40,6 +58,8 @@ class MainActivity : ComponentActivity() {
                 val uiState by viewModel.uiState.collectAsState()
                 MainScreen(
                     uiState = uiState,
+                    showHomeRequested = showHomeRequested,
+                    onShowHomeHandled = { showHomeRequested = false },
                     onEnableAssist = viewModel::enableAssist,
                     onRestoreGenuine = viewModel::restoreGenuine,
                     onRefresh = viewModel::refresh,
@@ -62,7 +82,17 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // タイル・通知・外部操作で値が変わっている可能性があるため、画面復帰時に再取得する。
-        viewModel.refresh()
+        viewModel.autoRefresh()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) viewModel.dismissTileNotice()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_SHOW_HOME_REQUESTED, showHomeRequested)
     }
 
     private fun openSoundSettings() {
@@ -95,6 +125,14 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        /** 開いたときにホームを出す。 */
+        private const val EXTRA_SHOW_HOME = "com.izumiapps.cameramute.extra.SHOW_HOME"
         private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
+        private const val STATE_SHOW_HOME_REQUESTED = "showHomeRequested"
+
+        /** 上に積まれた画面を閉じ、ホームを前面に出す。 */
+        fun homeIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(EXTRA_SHOW_HOME, true)
     }
 }

@@ -7,6 +7,7 @@ import com.izumiapps.cameramute.audiopolicy.ForceUseState
 import com.izumiapps.cameramute.audiopolicy.OperationFailure
 import com.izumiapps.cameramute.audiopolicy.RepositoryResult
 import com.izumiapps.cameramute.shizuku.ShizukuConnectionState
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -32,6 +33,8 @@ data class ManualAssistState(
     val notificationAvailable: Boolean = false,
     val silentOrVibrate: Boolean = false,
     val lastMessage: String? = null,
+    /** タイルで断った理由。アプリを開いたときの自動の再確認では消さない。 */
+    val tileNotice: String? = null,
 )
 
 /** UI・タイル・通知の唯一の操作入口。安全条件を共通ロック内で確認する。 */
@@ -45,10 +48,22 @@ class ManualAssistController(
     private val mutex = Mutex()
     private val restoreNotificationLock = Any()
     private var verifiedRestoreGeneration = 0L
+
+    /** タイルの操作は1件ずつ受け付ける。 */
+    private val tileRequestInFlight = AtomicBoolean(false)
+
+    /** オン・オフを実行した回数（ロック内で扱う）。 */
+    private var audioRequestCount = 0L
+
+    /** ロック解除を求めた時点の [audioRequestCount]。解除を待つ間の操作を見分ける（ロック内で扱う）。 */
+    private var requestsAtUnlockRequest: Long? = null
+
     private val mutableState = MutableStateFlow(ManualAssistState())
     val state: StateFlow<ManualAssistState> = mutableState.asStateFlow()
 
-    suspend fun refresh(): Boolean = operation(refreshOnly = true) { readCurrent() != null }
+    /** @param keepTileNotice 利用者の操作ではない自動の再確認では、タイルで断った理由を残す。 */
+    suspend fun refresh(keepTileNotice: Boolean = false): Boolean =
+        operation(refreshOnly = true, keepTileNotice = keepTileNotice) { readCurrent() != null }
 
     suspend fun enable(): Boolean = operation {
         when (readCurrent()) {
@@ -89,14 +104,67 @@ class ManualAssistController(
         }
     }
 
-    suspend fun toggle(): Boolean = operation {
-        when (readCurrent()) {
-            ForceUseState.GenuineEnforced -> enableAfterRead()
-            ForceUseState.MuteAssistActive -> restoreGenuine()
-            ForceUseState.UnmanagedUnforced -> rejectUnmanagedUnforced()
-            is ForceUseState.Unexpected -> reject(resources.getString(R.string.assist_unexpected_setting))
-            null -> false
+    /**
+     * タイルからの切り替え。オンにする場合だけ、画面ロック中は [onUnlockRequired] を呼んで何も変えない。
+     * オフ（復元）は解除を待たない。
+     *
+     * @return falseなら理由を [ManualAssistState.tileNotice] に残しており、呼び出し側はアプリを開く。
+     */
+    suspend fun toggle(
+        isLocked: () -> Boolean = { false },
+        onUnlockRequired: () -> Unit = {},
+    ): Boolean = fromTile(enableOnly = false, isLocked, onUnlockRequired)
+
+    /**
+     * ロック解除後の続き。解除を待つ間にオンになっていれば、オフへ切り替えずにそのまま終える。
+     * 待つ間にオン・オフしていれば、そちらが後の意思なので何もしない。
+     */
+    suspend fun enableFromTile(
+        isLocked: () -> Boolean = { false },
+        onUnlockRequired: () -> Unit = {},
+    ): Boolean = fromTile(enableOnly = true, isLocked, onUnlockRequired)
+
+    private suspend fun fromTile(
+        enableOnly: Boolean,
+        isLocked: () -> Boolean,
+        onUnlockRequired: () -> Unit,
+    ): Boolean {
+        // 処理中の連打は受け付けない（後から並んだ操作が、オンにした直後にオフへ戻さないように）。
+        if (!tileRequestInFlight.compareAndSet(false, true)) return true
+        return try {
+            mutex.withLock {
+                // 取り消された予約は、表示中の理由にも触れずに終える。
+                if (enableOnly && requestsAtUnlockRequest.let { it != null && it != audioRequestCount }) {
+                    return@withLock true
+                }
+                val done = performOperation { tileStep(enableOnly, isLocked, onUnlockRequired) }
+                if (!done) mutableState.update { it.copy(tileNotice = it.lastMessage) }
+                done
+            }
+        } finally {
+            tileRequestInFlight.set(false)
         }
+    }
+
+    private suspend fun tileStep(
+        enableOnly: Boolean,
+        isLocked: () -> Boolean,
+        onUnlockRequired: () -> Unit,
+    ): Boolean = when (readCurrent()) {
+        ForceUseState.GenuineEnforced -> if (isLocked()) {
+            requestsAtUnlockRequest = audioRequestCount
+            onUnlockRequired()
+            true
+        } else enableAfterRead()
+        ForceUseState.MuteAssistActive -> enableOnly || restoreGenuine()
+        ForceUseState.UnmanagedUnforced -> rejectUnmanagedUnforced()
+        is ForceUseState.Unexpected -> reject(resources.getString(R.string.assist_unexpected_setting))
+        null -> false
+    }
+
+    /** 画面を離れたら、タイルで断った理由は役目を終える。 */
+    fun dismissTileNotice() {
+        mutableState.update { it.copy(tileNotice = null) }
     }
 
     suspend fun acceptSafety(): Boolean = operation {
@@ -109,6 +177,7 @@ class ManualAssistController(
         if (!safety.consentAccepted) return reject(resources.getString(R.string.assist_consent_required))
         if (!notifications.canShowStatus()) return reject(resources.getString(R.string.assist_notification_permission_required))
         if (!isSilentOrVibrate()) return reject(resources.getString(R.string.assist_silent_mode_required))
+        audioRequestCount += 1
         when (val result = repository.enableMuteAssist()) {
             is RepositoryResult.Failure -> {
                 // setter後の読取失敗では設定が変更済みの可能性もある。
@@ -135,6 +204,7 @@ class ManualAssistController(
     }
 
     private suspend fun restoreGenuine(): Boolean {
+        audioRequestCount += 1
         val result = try {
             repository.restoreGenuine()
         } catch (_: TimeoutCancellationException) {
@@ -197,18 +267,26 @@ class ManualAssistController(
 
     private suspend fun operation(
         refreshOnly: Boolean = false,
+        keepTileNotice: Boolean = false,
         block: suspend () -> Boolean,
     ): Boolean = mutex.withLock {
-        performOperation(refreshOnly, block)
+        performOperation(refreshOnly, keepTileNotice, block)
     }
 
     private suspend fun performOperation(
         refreshOnly: Boolean = false,
+        keepTileNotice: Boolean = false,
         block: suspend () -> Boolean,
     ): Boolean =
         withContext(NonCancellable) {
             mutableState.update {
-                it.copy(isBusy = true, isRefreshing = refreshOnly, forceUseState = null, lastMessage = null)
+                it.copy(
+                    isBusy = true,
+                    isRefreshing = refreshOnly,
+                    forceUseState = null,
+                    lastMessage = null,
+                    tileNotice = it.tileNotice.takeIf { keepTileNotice },
+                )
             }
             try {
                 block()
@@ -243,7 +321,8 @@ class ManualAssistController(
                         lastMessage = resources.getString(R.string.assist_safety_state_unavailable),
                     )
                 }
-                mutableState.value = snapshot
+                // 記録の確認で中断している間に画面を離れて取り下げた理由は、戻さない。
+                mutableState.update { snapshot.copy(tileNotice = it.tileNotice) }
             }
         }
 

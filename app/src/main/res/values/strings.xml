@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">オッポカメラ無音化（非公式）</string>
-    <string name="tile_label">オッポカメラ無音化（非公式）</string>
+    <!-- 追加一覧の名前（serviceのlabel）。ColorOSは「無音補助-アプリ名」と表示する。 -->
+    <string name="tile_label">無音補助</string>
+    <!-- コントロールセンターに置いた後の名前。追加一覧の表示とそろえる。 -->
+    <string name="tile_placed_label">無音補助-オッポカメラ無音化（非公式）</string>
+    <!-- 次の3つは画面に出さず、「！」のアイコンの意味を読み上げで伝える。 -->
+    <string name="tile_status_disconnected">未接続</string>
+    <string name="tile_status_ringer_normal">音が鳴ります</string>
+    <string name="tile_status_needs_check">要確認</string>
     <string name="affiliation_disclaimer">個人開発の非公式アプリです。OPPO・Shizukuの開発元とは提携していません。OPPOおよびAndroidは、各権利者の商標または登録商標です。</string>
 
     <!-- 状態表示 -->

@@ -52,6 +52,8 @@ fun MainScreen(
     onAcceptSafety: () -> Unit,
     onOpenSoundSettings: () -> Unit = {},
     initialDestination: MainDestination = MainDestination.HOME,
+    showHomeRequested: Boolean = false,
+    onShowHomeHandled: () -> Unit = {},
 ) {
     var destination by rememberSaveable { mutableStateOf(initialDestination) }
     // 画面ごとにスクロール位置を分け、ホームへ戻ったときは元の位置に戻す。
@@ -60,6 +62,17 @@ fun MainScreen(
     var showPrivacy by rememberSaveable { mutableStateOf(false) }
     var showCompatibilityHelp by rememberSaveable { mutableStateOf(false) }
     var showOpenSourceLicenses by rememberSaveable { mutableStateOf(false) }
+    // タイルから開かれたら、理由と次の操作があるホームの先頭を出す。案内のダイアログも閉じる。
+    LaunchedEffect(showHomeRequested) {
+        if (!showHomeRequested) return@LaunchedEffect
+        showShizukuHelp = false
+        showPrivacy = false
+        showCompatibilityHelp = false
+        showOpenSourceLicenses = false
+        destination = MainDestination.HOME
+        homeScroll.scrollTo(0)
+        onShowHomeHandled()
+    }
     // 注意事項の確認後は無音補助の準備に進むため、次の手順があるホームへ。
     // 同意を保存できなかった場合（確認中に接続が切れたなど）は、元の画面のままにする。
     var homeAfterConsent by rememberSaveable { mutableStateOf(false) }
