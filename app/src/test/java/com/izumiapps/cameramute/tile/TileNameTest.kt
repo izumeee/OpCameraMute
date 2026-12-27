@@ -18,6 +18,7 @@ class TileNameTest {
             ComponentName(context, CameraSoundAssistTileService::class.java), 0,
         )
         assertEquals("無音補助", service.loadLabel(context.packageManager).toString())
-        assertEquals("無音補助-${context.getString(R.string.app_name)}", context.getString(R.string.tile_placed_label))
+        assertEquals("オポミューター", context.getString(R.string.app_name))
+        assertEquals("無音補助-オポミューター", context.getString(R.string.tile_placed_label))
     }
 }

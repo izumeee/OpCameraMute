@@ -99,7 +99,7 @@ class TileAppearanceTest {
                 .let { listOf(it.contentDescription(resources), it.iconRes) }
 
         val ready = ShizukuConnectionState.READY
-        val name = "無音補助-オッポカメラ無音化（非公式）"
+        val name = "無音補助-オポミューター"
         val normalIcon = R.drawable.ic_tile_camera_mute
         val attention = R.drawable.ic_tile_attention
         assertEquals(listOf(name, normalIcon), shown(ready, ForceUseState.GenuineEnforced, silent = false))
