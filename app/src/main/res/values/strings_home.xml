@@ -10,7 +10,7 @@
     <string name="home_active_shizuku_note">無音補助がオンの間は、Shizukuを停止しないでください。</string>
     <string name="home_active_notifications_off">状態通知がオフのため、通知からは戻せません。</string>
     <string name="home_active_ringer_normal">着信モードが通常に戻っています。サイレントまたはバイブにしないと、無音補助の効果が得られない場合があります。</string>
-    <string name="home_shizuku_unreadable">端末の制限で、Shizukuでは音設定を読めないことがあります。</string>
+    <string name="home_shizuku_unreadable">再確認しても読めない場合は、「Shizukuの準備方法を見る」の②の設定をして、Shizukuを起動し直してください。</string>
     <string name="home_read_unconfirmed_banner">今の音設定を確認できません。ホームで「状態を再確認」を押してください。</string>
     <string name="home_unconfirmed_banner">接続が切れたため、今の音設定を確認できません。無音補助は自動では戻りません。ホームで接続し直してから戻してください。</string>
     <string name="home_unexpected_restore_unconfirmed">音設定が変更されたままで、復元を確認できていない可能性があります。端末を再起動して、写真・動画の実際の音を確認してください。再起動で元に戻るとは限りません。</string>

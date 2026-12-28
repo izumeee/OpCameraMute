@@ -448,7 +448,7 @@ class MainScreenTest {
         setContent(ready.copy(forceUseState = null, audioReadFailed = true,
             lastMessage = "音設定の取得・変更に失敗しました。Shizukuを確認し、状態を再取得してください。"))
         composeRule.onNodeWithTag("shizuku-unreadable-guide")
-            .assertTextEquals("端末の制限で、Shizukuでは音設定を読めないことがあります。")
+            .assertTextEquals("再確認しても読めない場合は、「Shizukuの準備方法を見る」の②の設定をして、Shizukuを起動し直してください。")
         composeRule.onNodeWithTag("home-message").assertTextEquals("音設定の取得・変更に失敗しました。")
         composeRule.onNodeWithText("音設定を取得できていません。", substring = true).assertExists()
         saveScreenshot("find-x10-unreadable-home.png")
