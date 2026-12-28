@@ -450,7 +450,7 @@ class MainScreenTest {
         composeRule.onNodeWithTag("shizuku-unreadable-guide")
             .assertTextEquals("端末の制限で、Shizukuでは音設定を読めないことがあります。")
         composeRule.onNodeWithTag("home-message").assertTextEquals("音設定の取得・変更に失敗しました。")
-        composeRule.onNodeWithText("音設定を取得できていません。", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("音設定を取得できていません。", substring = true).assertExists()
         saveScreenshot("find-x10-unreadable-home.png")
         composeRule.onNodeWithText("Shizukuの準備方法を見る").performScrollTo().performClick()
         composeRule.onNodeWithText("Find X10の例", substring = true).assertExists()
