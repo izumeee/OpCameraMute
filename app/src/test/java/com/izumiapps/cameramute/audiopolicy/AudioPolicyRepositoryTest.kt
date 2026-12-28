@@ -9,6 +9,7 @@ import com.izumiapps.cameramute.shizuku.ShizukuGateway
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -452,7 +453,8 @@ class AudioPolicyRepositoryTest {
     }
 
     @Test fun `a service that does not respond in time is reported as no response`() = runTest {
-        val repo = AudioPolicyRepository(FakeShizukuGateway(), verifiedGuard, MemoryAudioRecoveryStore()) {
+        val repo = AudioPolicyRepository(FakeShizukuGateway(), verifiedGuard, MemoryAudioRecoveryStore(),
+            ioDispatcher = StandardTestDispatcher(testScheduler)) {
             withTimeout(5_000) { awaitCancellation() }
         }
         for (result in listOf(repo.refreshState(), repo.enableMuteAssist(), repo.restoreGenuine())) {
