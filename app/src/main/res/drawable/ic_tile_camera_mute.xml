@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- どこからも参照しない。以前の版の番号を別の画像に渡さないための場所取りで、消さない（docs/release-icon-ids.md）。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="UnusedResources"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"

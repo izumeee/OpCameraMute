@@ -51,7 +51,7 @@ class MuteAssistNotifier(private val context: Context) : AssistNotifications {
     private fun showActive(title: String, body: String): Boolean {
         if (!canShowStatus()) return false
         return notifySafely(NOTIFICATION_ID_ACTIVE, NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_tile_camera_mute)
+            .setSmallIcon(R.drawable.tile_camera_mute)
             .setContentTitle(title).setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(openAppIntent()).setOngoing(true).setOnlyAlertOnce(true)
@@ -67,7 +67,7 @@ class MuteAssistNotifier(private val context: Context) : AssistNotifications {
     override fun showRestoreFailed() {
         val body = context.getString(R.string.notification_restore_failed_body)
         notifySafely(NOTIFICATION_ID_FAILURE, NotificationCompat.Builder(context, FAILURE_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_tile_camera_mute)
+            .setSmallIcon(R.drawable.tile_camera_mute)
             .setContentTitle(context.getString(R.string.notification_restore_failed_title))
             .setContentText(body).setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(openAppIntent()).setAutoCancel(true)
