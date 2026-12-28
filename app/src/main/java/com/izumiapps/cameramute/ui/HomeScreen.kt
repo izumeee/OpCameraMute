@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -102,13 +103,21 @@ private fun AttentionCard(uiState: MainUiState, actions: HomeActions) {
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("home-status-title"))
+            val unreadable = uiState.showsShizukuUnreadableGuide()
             val message = when (uiState.enableStep()) {
-                EnableStep.READ_STATE -> R.string.ui_preparation_read_state
+                EnableStep.READ_STATE -> if (unreadable) null else R.string.ui_preparation_read_state
                 EnableStep.UNMANAGED -> R.string.ui_unmanaged_unforced_guidance
                 EnableStep.UNEXPECTED -> R.string.ui_preparation_unexpected
                 else -> null
             }
             message?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) }
+            if (unreadable) {
+                Text(stringResource(R.string.home_shizuku_unreadable), style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.testTag("shizuku-unreadable-guide"))
+                Button(onClick = actions.onShowShizukuHelp, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.action_shizuku_help))
+                }
+            }
             // 値は書き換えないが、変更した記録が残っていれば、戻せていない可能性を伝える。
             if (uiState.restorePending && uiState.primaryStatus() == PrimaryStatus.UNEXPECTED_VALUE) {
                 Text(stringResource(R.string.home_unexpected_restore_unconfirmed), style = MaterialTheme.typography.bodyMedium,

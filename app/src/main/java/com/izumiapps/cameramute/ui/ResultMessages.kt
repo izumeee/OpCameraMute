@@ -15,8 +15,13 @@ internal fun ResultMessages(uiState: MainUiState, hideUnavailable: Boolean) {
         stringResource(R.string.assist_shizuku_unavailable),
         stringResource(R.string.shizuku_unsupported_backend_guidance),
     )
+    // 準備方法を案内している間は、赤字では失敗だけを伝え、別の対処を並べない。
+    val readError = stringResource(R.string.assist_audio_operation_failed)
+    val readErrorOnly = stringResource(R.string.assist_audio_operation_failed_brief)
+    val unreadable = uiState.showsShizukuUnreadableGuide()
     uiState.lastMessage
         ?.takeUnless { hideUnavailable && it in unavailable }
+        ?.let { if (unreadable && it == readError) readErrorOnly else it }
         ?.let { message ->
             Text(
                 message,

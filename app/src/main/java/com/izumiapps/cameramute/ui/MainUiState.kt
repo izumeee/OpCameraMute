@@ -21,6 +21,7 @@ data class MainUiState(
     val consentAccepted: Boolean = false,
     val silentOrVibrate: Boolean = false,
     val lastMessage: String? = null,
+    val audioReadFailed: Boolean = false,
 )
 
 enum class EnableStep {
@@ -48,6 +49,13 @@ fun MainUiState.enableStep(): EnableStep = when {
 fun MainUiState.canEnable(): Boolean = enableStep() == EnableStep.READY
 
 fun MainUiState.canRequestShizukuPermission(): Boolean = !isBusy && shizukuState.canRequestPermission
+
+/**
+ * Shizukuに接続済みなのに音設定を読めないか。端末がadbの権限を制限したままShizukuを起動し直すと
+ * この状態になるため、準備方法を案内する。
+ */
+fun MainUiState.showsShizukuUnreadableGuide(): Boolean =
+    shizukuState == ShizukuConnectionState.READY && forceUseState == null && audioReadFailed
 
 fun MainUiState.canRestore(): Boolean = !isBusy &&
     primaryStatus() in setOf(PrimaryStatus.MUTE_ASSIST_ACTIVE, PrimaryStatus.UNKNOWN)

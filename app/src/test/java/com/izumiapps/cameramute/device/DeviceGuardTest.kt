@@ -44,6 +44,42 @@ class DeviceGuardTest {
         assertTrue(guard.canRestoreWithoutRecord)
     }
 
+    private val observedFindX10 = SupportedDevice(
+        model = "CPH2911",
+        display = "CPH2911_17.0.1.201(EX01)",
+        fingerprint = "OPPO/CPH2911JP/OP6659L1:17/CP2A.260605.016/C.R5T3.4591227-1ecdbb6-1ec8cd4:user/release-keys",
+        sdkInt = 37,
+    )
+
+    private val observedFindX10Build302 = SupportedDevice(
+        model = "CPH2911",
+        display = "CPH2911_17.0.2.302(EX01)",
+        fingerprint = "OPPO/CPH2911JP/OP6659L1:17/CP2A.260605.016/C.R5T3.1b9c3cb_bccac8_bb4210:user/release-keys",
+        sdkInt = 37,
+    )
+
+    @Test fun `production registry verifies both physically tested Find X10 builds`() {
+        for (device in listOf(observedFindX10, observedFindX10Build302)) {
+            val guard = observedGuard(device)
+            assertEquals(DeviceVerification.EXACT_BUILD, guard.verification)
+            assertTrue(guard.canRestoreWithoutRecord)
+        }
+    }
+
+    @Test fun `another Find X10 build or region never restores without a record`() {
+        val next = otaGuard("CPH2911", 37, observedFindX10.fingerprint!! + "-next")
+        assertEquals(DeviceVerification.SAME_MODEL_ANDROID, next.verification)
+        assertFalse(next.canRestoreWithoutRecord)
+        for (guard in listOf(
+            otaGuard("CPH2911", 37, observedFindX10.fingerprint!!.replace("CPH2911JP", "CPH2911")),
+            otaGuard("CPH2911", 36, observedFindX10.fingerprint!!),
+            otaGuard("CPH2911", 37, "unknown"),
+        )) {
+            assertEquals(DeviceVerification.UNVERIFIED, guard.verification)
+            assertFalse(guard.canRestoreWithoutRecord)
+        }
+    }
+
     @Test fun `production registry requires the exact tested model display and fingerprint`() {
         for (changed in listOf(
             observedFindX9.copy(model = "other-oppo-model"),
@@ -55,6 +91,9 @@ class DeviceGuardTest {
             reportedFindX9ColorOs17.copy(display = "CPH2797_17.0.1.201(EX01)"),
             reportedFindX9ColorOs17.copy(fingerprint = reportedFindX9ColorOs17.fingerprint!!.replace("58b40", "58b41")),
             reportedFindX9ColorOs17.copy(sdkInt = 36),
+            observedFindX10.copy(display = "CPH2911_17.0.1.202(EX01)"),
+            observedFindX10.copy(sdkInt = 36),
+            observedFindX10Build302.copy(fingerprint = observedFindX10.fingerprint),
         )) {
             val guard = observedGuard(changed)
             assertFalse(guard.isVerified)
@@ -124,6 +163,13 @@ class DeviceGuardTest {
             assertEquals(DeviceVerification.SAME_MODEL_ANDROID, updated.verification)
             assertFalse(exact.safetyKey == updated.safetyKey)
         }
+    }
+
+    @Test fun `a record with an unknown fingerprint does not extend to other builds`() {
+        val record = VerifiedDevices.reno13A.copy(fingerprint = "unknown")
+        val guard = DeviceGuard(record.model, "other-build", listOf(record), currentManufacturer = "OPPO",
+            currentFingerprint = "other-fingerprint", currentSdkInt = 36)
+        assertEquals(DeviceVerification.UNVERIFIED, guard.verification)
     }
 
     @Test fun `a record without fingerprint does not extend to other builds`() {

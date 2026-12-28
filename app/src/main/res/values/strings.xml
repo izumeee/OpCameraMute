@@ -36,9 +36,9 @@
     <string name="shizuku_help_install_title">① Shizukuをインストールする</string>
     <string name="shizuku_help_install_body">Google Playまたは公式GitHubから「Shizuku」をインストールしてください。続いて、Shizukuを起動する前に端末側の権限制限を確認します。</string>
     <string name="shizuku_help_start_title">③ ワイヤレスデバッグでShizukuを起動する</string>
-    <string name="shizuku_help_start_body">Wi-Fiに接続し、設定 → 開発者向けオプション → 「ワイヤレスデバッグ」をONにします。Shizukuアプリの案内に従ってペアリングし、「開始」を押してください。端末の再起動後はShizukuを再び開始します。本アプリはADBで起動したShizukuを使用し、root方式には対応していません。</string>
+    <string name="shizuku_help_start_body">Wi-Fiに接続し、設定の「開発者オプション」→「ワイヤレスデバッグ」をONにします。Shizukuアプリの案内に従ってペアリングし、「開始」を押してください。端末の再起動後はShizukuを再び開始します。本アプリはADBで起動したShizukuを使用し、root方式には対応していません。</string>
     <string name="shizuku_help_oppo_setup_title">② OPPOの権限制限を解除する</string>
-    <string name="shizuku_help_oppo_setup_body">設定 → 開発者向けオプションで「認可の監視を無効化」をONにしてください。Reno13 Aではこの名前で表示され、英語表記は「Disable permission monitoring」です。\n\n機種・ColorOSによっては「Disable system optimization」と表示されます。日本語で見つからない場合は、一時的に端末の言語を英語にして確認してください。設定後は元の言語に戻せます。\n\nこれは本アプリへの権限許可とは別の、端末側の開発者設定です。Shizukuの権限が制限されるのを防ぐため、起動前に確認します。すでにShizukuを起動している場合は、設定後にShizukuを停止して開始し直してください。</string>
+    <string name="shizuku_help_oppo_setup_body">次の設定をします（Find X10の例）。\n1. 「設定」→「システムおよび更新」→「開発者オプション」で「Disable system optimization」をONにします。アプリごとの許可ではなく端末全体の設定で、ONにするとOSの保護が弱まります。端末が警告を出すので、内容を確認し、続ける場合は「Turn on anyway」を押します。\n2. Shizukuを起動している場合は、停止して開始し直します。\n\nONにしても解消しない場合は、端末の設定の「アプリ」→「アプリ管理」で「設定」を開いて「強制停止」を押し、Shizukuを起動し直してください。\n\n項目が日本語の一覧にないときは、「システムおよび更新」→「言語および地域」でEnglishを一時的に先頭にして探し、設定後に日本語に戻してください。ONの間は、日本語では「システム最適化を無効にする」と表示されます。\n\nほかの機種の項目名\n・Find X9（ColorOS 16.0.7以降）：「Disable system optimization」\n・Reno13 A（ColorOS 16）：「認可の監視を無効化」（英語表記「Disable permission monitoring」）\n\nFind X10では、権限を許可した後にOFFへ戻しても、起動中のShizukuは使えました。再起動などでShizukuを起動し直す前に、もう一度ONにしてください。</string>
     <string name="shizuku_help_authorize_title">④ オポミューターに権限を許可する</string>
     <string name="shizuku_help_authorize_body">この説明を閉じ、ホームの「Shizukuの権限を許可」を押して、Shizukuの確認画面で許可してください。その後、「状態を再確認」で音の設定を読み取れることを確認します。「adbの権限が制限されています」と表示されたら、②の設定とShizukuの再起動を確認してください。</string>
 

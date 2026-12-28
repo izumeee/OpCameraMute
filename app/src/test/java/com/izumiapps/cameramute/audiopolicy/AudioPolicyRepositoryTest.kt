@@ -7,7 +7,9 @@ import com.izumiapps.cameramute.device.VerifiedTestDevice
 import com.izumiapps.cameramute.shizuku.ShizukuConnectionState
 import com.izumiapps.cameramute.shizuku.ShizukuGateway
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -436,5 +438,25 @@ class AudioPolicyRepositoryTest {
         val repo = AudioPolicyRepository(FakeShizukuGateway(), unverifiedGuard, recovery) { port }
         assertTrue(repo.restoreGenuine() is RepositoryResult.Failure)
         assertEquals(11, recovery.original)
+    }
+
+    @Test fun `verified Find X10 builds can restore without a saved record`() = runTest {
+        for (record in listOf(VerifiedDevices.findX10Jp, VerifiedDevices.findX10JpBuild302)) {
+            val guard = DeviceGuard(record.model, record.display, currentManufacturer = "OPPO",
+                currentFingerprint = record.fingerprint.orEmpty(), currentSdkInt = 37)
+            val port = FakePort(0)
+            val repo = AudioPolicyRepository(FakeShizukuGateway(), guard, MemoryAudioRecoveryStore()) { port }
+            assertTrue(repo.restoreGenuine() is RepositoryResult.Success)
+            assertEquals(11, port.setCalledWith)
+        }
+    }
+
+    @Test fun `a service that does not respond in time is reported as no response`() = runTest {
+        val repo = AudioPolicyRepository(FakeShizukuGateway(), verifiedGuard, MemoryAudioRecoveryStore()) {
+            withTimeout(5_000) { awaitCancellation() }
+        }
+        for (result in listOf(repo.refreshState(), repo.enableMuteAssist(), repo.restoreGenuine())) {
+            assertTrue(((result as RepositoryResult.Failure).reason as OperationFailure.BinderError).noResponse)
+        }
     }
 }

@@ -65,9 +65,35 @@ object VerifiedDevices {
         recordedSdkInt = 36,
     )
 
+    /**
+     * OPPO Find X10 日本版。Play版と同じ音設定方式の開発ビルドを、「Disable system optimization」をONにした
+     * Shizuku方式で使い、無音化と復元後の実音、基準値11を実機で確認した識別情報。
+     */
+    val findX10Jp = SupportedDevice(
+        model = "CPH2911",
+        display = "CPH2911_17.0.1.201(EX01)",
+        fingerprint = "OPPO/CPH2911JP/OP6659L1:17/CP2A.260605.016/C.R5T3.4591227-1ecdbb6-1ec8cd4:user/release-keys",
+        sdkInt = 37,
+        canRestoreWithoutRecord = true,
+        // 海外版が同じ型番かは確かめていないため、手元の日本版の文字列を条件にする。
+        fingerprintMarker = "/CPH2911JP/",
+    )
+
+    /** OPPO Find X10 日本版のOTA後ビルド。[findX10Jp] と同じ条件で確認した。 */
+    val findX10JpBuild302 = SupportedDevice(
+        model = "CPH2911",
+        display = "CPH2911_17.0.2.302(EX01)",
+        fingerprint = "OPPO/CPH2911JP/OP6659L1:17/CP2A.260605.016/C.R5T3.1b9c3cb_bccac8_bb4210:user/release-keys",
+        sdkInt = 37,
+        canRestoreWithoutRecord = true,
+        fingerprintMarker = "/CPH2911JP/",
+    )
+
     val all: List<SupportedDevice> = listOf(
         findX9Jp,
         findX9JpColorOs17,
+        findX10Jp,
+        findX10JpBuild302,
         reno13A,
     )
 }
@@ -114,7 +140,8 @@ class DeviceGuard(
         currentManufacturer.equals("OPPO", ignoreCase = true) &&
             currentFingerprint.isNotBlank() && currentFingerprint != Build.UNKNOWN &&
             verifiedDevices.any {
-                !it.fingerprint.isNullOrBlank() && it.model == currentModel && it.recordedSdkInt == currentSdkInt &&
+                !it.fingerprint.isNullOrBlank() && it.fingerprint != Build.UNKNOWN &&
+                    it.model == currentModel && it.recordedSdkInt == currentSdkInt &&
                     (it.fingerprintMarker == null || it.fingerprintMarker in currentFingerprint)
             }
 

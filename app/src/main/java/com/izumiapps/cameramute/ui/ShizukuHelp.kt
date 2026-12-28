@@ -20,7 +20,7 @@ import com.izumiapps.cameramute.R
 
 /**
  * Shizuku導入手順の説明。詰まりやすいOPPO/ColorOS特有の注意点
- * ("認可の監視を無効化" / "Disable permission monitoring") を含む。[ShizukuHelpDialog] の本文として使う。
+ * ("Disable system optimization" など、機種で名前が違う) を含む。[ShizukuHelpDialog] の本文として使う。
  * 内容が画面高さを超えることがあるため、縦スクロール可能にしてある。
  */
 @Composable

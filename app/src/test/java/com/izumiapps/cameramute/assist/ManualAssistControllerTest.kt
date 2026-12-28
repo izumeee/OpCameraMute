@@ -2,6 +2,7 @@ package com.izumiapps.cameramute.assist
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.izumiapps.cameramute.R
 import com.izumiapps.cameramute.audiopolicy.AudioPolicyConstants
 import com.izumiapps.cameramute.audiopolicy.AudioPolicyPort
 import com.izumiapps.cameramute.audiopolicy.AudioPolicyRepository
@@ -723,6 +724,48 @@ class ManualAssistControllerTest {
         advanceUntilIdle()
         assertEquals(0, fixture.port.readCount)
         assertEquals(0, fixture.port.restoreWriteCount)
+    }
+
+    @Test
+    fun `an unresponsive service is remembered, and errors of the audio API are not`() = runTest {
+        var failure: (suspend () -> Unit)? = null
+        val fixture = controllerFixture(
+            StandardTestDispatcher(testScheduler),
+            beforePort = { failure?.invoke() },
+        )
+        val noResponse: suspend () -> Unit = { withTimeout(5_000) { awaitCancellation() } }
+        val readError = ApplicationProvider.getApplicationContext<Context>()
+            .getString(R.string.assist_audio_operation_failed)
+
+        failure = noResponse
+        assertFalse(fixture.controller.refresh())
+        assertTrue(fixture.controller.state.value.audioReadFailed)
+        assertEquals(readError, fixture.controller.state.value.lastMessage)
+        failure = null
+        assertTrue(fixture.controller.refresh())
+        assertFalse(fixture.controller.state.value.audioReadFailed)
+
+        // 音設定のAPIの失敗は、端末の制限とは別の原因なので含めない。
+        fixture.port.failRead = true
+        assertFalse(fixture.controller.refresh())
+        assertFalse(fixture.controller.state.value.audioReadFailed)
+        fixture.port.failRead = false
+
+        // 有効化の直前に応答がなくなったときは、何も書き込んでいないので復元失敗の通知を出さない。
+        var calls = 0
+        failure = { if (++calls > 1) noResponse() }
+        assertFalse(fixture.controller.enable())
+        assertTrue(fixture.controller.state.value.audioReadFailed)
+        assertEquals(0, fixture.port.enableWriteCount)
+        assertFalse(fixture.notifications.restoreFailureVisible)
+
+        // 「純正状態に戻す」で応答がないときは、復元失敗の通知も出す。
+        failure = null
+        assertTrue(fixture.controller.refresh())
+        failure = noResponse
+        assertFalse(fixture.controller.restore())
+        assertTrue(fixture.controller.state.value.audioReadFailed)
+        assertTrue(fixture.notifications.restoreFailureVisible)
     }
 
     @Test
