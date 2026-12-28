@@ -100,8 +100,8 @@ class TileAppearanceTest {
 
         val ready = ShizukuConnectionState.READY
         val name = "無音補助-オポミューター"
-        val normalIcon = R.drawable.ic_tile_camera_mute
-        val attention = R.drawable.ic_tile_attention
+        val normalIcon = R.drawable.tile_camera_mute
+        val attention = R.drawable.tile_warning
         assertEquals(listOf(name, normalIcon), shown(ready, ForceUseState.GenuineEnforced, silent = false))
         assertEquals(listOf(name, normalIcon), shown(ready, ForceUseState.MuteAssistActive, silent = true))
         assertEquals(

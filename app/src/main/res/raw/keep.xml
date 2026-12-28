@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 参照のない場所取りを release の縮小で消さない。更新前の通知の小アイコンは、この番号で読まれる（docs/release-icon-ids.md）。 -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_tile_camera_mute" />

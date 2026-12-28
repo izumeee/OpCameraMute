@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- どこからも参照しない。以前の版が使った番号を、後ろの tile_* に渡さないための場所取りで、消さない（docs/release-icon-ids.md）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="UnusedResources" />

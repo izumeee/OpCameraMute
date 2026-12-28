@@ -33,3 +33,6 @@ service-account*.json
 *.key
 *.crt
 *.cer
+
+# アイコン比較ツールのPythonキャッシュ。
+/tools/release/__pycache__/

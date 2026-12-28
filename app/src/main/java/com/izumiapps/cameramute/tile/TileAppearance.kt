@@ -18,7 +18,7 @@ internal data class TileAppearance(
     val statusRes: Int? = null,
     val opensApp: Boolean = false,
 ) {
-    val iconRes: Int get() = if (statusRes == null) R.drawable.ic_tile_camera_mute else R.drawable.ic_tile_attention
+    val iconRes: Int get() = if (statusRes == null) R.drawable.tile_camera_mute else R.drawable.tile_warning
 
     /** 画面に出る副題。「！」のときは、状態の言葉を画面に出さない。 */
     val shownSubtitleRes: Int? get() = subtitleRes.takeIf { statusRes == null }

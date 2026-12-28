@@ -51,7 +51,7 @@
         <service
             android:name=".tile.CameraSoundAssistTileService"
             android:exported="true"
-            android:icon="@drawable/ic_tile_camera_mute"
+            android:icon="@drawable/tile_camera_mute"
             android:label="@string/tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
