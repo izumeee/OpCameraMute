@@ -6,6 +6,9 @@ import com.izumiapps.cameramute.shizuku.ShizukuGateway
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 sealed class OperationFailure {
@@ -15,7 +18,8 @@ sealed class OperationFailure {
     data object RecoveryStateUnavailable : OperationFailure()
     data class UnexpectedCurrentValue(val rawValue: Int) : OperationFailure()
     data class VerificationMismatch(val expected: Int, val actual: Int) : OperationFailure()
-    data class BinderError(val message: String) : OperationFailure()
+    /** [noResponse] は、接続先の補助サービスが期限内に応答しなかったか（このときは何も書き込んでいない）。 */
+    data class BinderError(val message: String, val noResponse: Boolean = false) : OperationFailure()
 }
 
 sealed class RepositoryResult<out T> {
@@ -143,7 +147,13 @@ class AudioPolicyRepository(
     ): RepositoryResult<ForceUseState> {
         gatewayFailureOrNull()?.let { return RepositoryResult.Failure(it) }
         return try {
-            val port = portProvider()
+            val port = try {
+                portProvider()
+            } catch (_: TimeoutCancellationException) {
+                // 呼び出し元の取り消しは、そのまま伝える。
+                currentCoroutineContext().ensureActive()
+                return RepositoryResult.Failure(OperationFailure.BinderError("Connection timed out", noResponse = true))
+            }
             gatewayFailureOrNull()?.let { return RepositoryResult.Failure(it) }
             operation(port)
         } catch (e: CancellationException) {

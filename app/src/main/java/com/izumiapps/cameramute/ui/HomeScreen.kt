@@ -109,6 +109,14 @@ private fun AttentionCard(uiState: MainUiState, actions: HomeActions) {
                 else -> null
             }
             message?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) }
+            // 起動が遅いだけでも当てはまるので、再確認の案内を残し、準備方法は控えめに添える。
+            if (uiState.showsShizukuUnreadableGuide()) {
+                Text(stringResource(R.string.home_shizuku_unreadable), style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.testTag("shizuku-unreadable-guide"))
+                OutlinedButton(onClick = actions.onShowShizukuHelp, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.action_shizuku_help))
+                }
+            }
             // 値は書き換えないが、変更した記録が残っていれば、戻せていない可能性を伝える。
             if (uiState.restorePending && uiState.primaryStatus() == PrimaryStatus.UNEXPECTED_VALUE) {
                 Text(stringResource(R.string.home_unexpected_restore_unconfirmed), style = MaterialTheme.typography.bodyMedium,

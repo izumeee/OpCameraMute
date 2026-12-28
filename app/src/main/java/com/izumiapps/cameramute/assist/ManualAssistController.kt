@@ -9,7 +9,6 @@ import com.izumiapps.cameramute.audiopolicy.RepositoryResult
 import com.izumiapps.cameramute.shizuku.ShizukuConnectionState
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +34,8 @@ data class ManualAssistState(
     val lastMessage: String? = null,
     /** タイルで断った理由。アプリを開いたときの自動の再確認では消さない。 */
     val tileNotice: String? = null,
+    /** 直近の音設定の操作が、接続先の補助サービスの無応答で終わったか。次に値を読めるか、別の理由で失敗するまで残す。 */
+    val audioReadFailed: Boolean = false,
 )
 
 /** UI・タイル・通知の唯一の操作入口。安全条件を共通ロック内で確認する。 */
@@ -180,8 +181,8 @@ class ManualAssistController(
         audioRequestCount += 1
         when (val result = repository.enableMuteAssist()) {
             is RepositoryResult.Failure -> {
-                // setter後の読取失敗では設定が変更済みの可能性もある。
-                notifications.showRestoreFailed()
+                // setter後の読取失敗では設定が変更済みの可能性もある。無応答なら何も書き込んでいない。
+                if ((result.reason as? OperationFailure.BinderError)?.noResponse != true) notifications.showRestoreFailed()
                 return fail(result.reason)
             }
             is RepositoryResult.Success -> recordAudioState(result.value)
@@ -205,11 +206,7 @@ class ManualAssistController(
 
     private suspend fun restoreGenuine(): Boolean {
         audioRequestCount += 1
-        val result = try {
-            repository.restoreGenuine()
-        } catch (_: TimeoutCancellationException) {
-            RepositoryResult.Failure(OperationFailure.BinderError("Shizuku connection timed out"))
-        }
+        val result = repository.restoreGenuine()
         when (result) {
             is RepositoryResult.Failure -> {
                 notifications.showRestoreFailed()
@@ -249,6 +246,7 @@ class ManualAssistController(
         mutableState.update { state ->
             state.copy(
                 forceUseState = value,
+                audioReadFailed = false,
                 restorePending = when (value) {
                     ForceUseState.MuteAssistActive -> true
                     // 記録なしの0だけではオンと判定しない。
@@ -336,7 +334,9 @@ class ManualAssistController(
     )
 
     private fun fail(reason: OperationFailure): Boolean {
-        mutableState.update { it.copy(forceUseState = null) }
+        // 端末の制限では補助サービスが起動しない。音設定のAPI自体の失敗は別の原因なので含めない。
+        val readFailed = reason is OperationFailure.BinderError && reason.noResponse
+        mutableState.update { it.copy(forceUseState = null, audioReadFailed = readFailed) }
         return reject(when (reason) {
             OperationFailure.ShizukuNotAvailable -> resources.getString(R.string.assist_shizuku_unavailable)
             OperationFailure.UnsupportedShizukuBackend -> resources.getString(R.string.shizuku_unsupported_backend_guidance)

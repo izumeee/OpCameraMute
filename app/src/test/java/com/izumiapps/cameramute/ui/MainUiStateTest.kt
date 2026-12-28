@@ -69,4 +69,12 @@ class MainUiStateTest {
         assertFalse(awaitingAudio.canEnable())
         assertTrue(awaitingAudio.copy(forceUseState = ForceUseState.GenuineEnforced).canEnable())
     }
+
+    @Test fun `unreadable guide needs a connected Shizuku whose service did not respond`() {
+        val unreadable = MainUiState(shizukuState = ShizukuConnectionState.READY, audioReadFailed = true)
+        assertTrue(unreadable.showsShizukuUnreadableGuide())
+        assertFalse(unreadable.copy(audioReadFailed = false).showsShizukuUnreadableGuide())
+        assertFalse(unreadable.copy(forceUseState = ForceUseState.GenuineEnforced).showsShizukuUnreadableGuide())
+        assertFalse(unreadable.copy(shizukuState = ShizukuConnectionState.PERMISSION_DENIED).showsShizukuUnreadableGuide())
+    }
 }

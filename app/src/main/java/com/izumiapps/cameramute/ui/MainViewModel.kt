@@ -129,6 +129,7 @@ class MainViewModel(
             notificationPermissionGranted = assist.notificationAvailable,
             consentAccepted = assist.consentAccepted,
             silentOrVibrate = assist.silentOrVibrate,
+            audioReadFailed = assist.audioReadFailed,
             lastMessage = (assist.lastMessage ?: assist.tileNotice).takeUnless { assistBusy },
         )
     }

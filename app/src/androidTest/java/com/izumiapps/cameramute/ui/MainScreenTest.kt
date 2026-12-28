@@ -438,8 +438,25 @@ class MainScreenTest {
         composeRule.onNodeWithText("CPH2797_16.0.10.501(EX01)（記録なしで標準値へ復元可）", substring = true).assertExists()
         composeRule.onNodeWithText("CPH2797_17.0.1.200(EX01)（復元には変更前の記録が必要）", substring = true).assertExists()
         composeRule.onNodeWithText("A501OP_16.0.5.1001(EX01)（記録なしで標準値へ復元可）", substring = true).assertExists()
+        composeRule.onNodeWithText("CPH2911_17.0.1.201(EX01)（記録なしで標準値へ復元可）", substring = true).assertExists()
+        composeRule.onNodeWithText("CPH2911_17.0.2.302(EX01)（記録なしで標準値へ復元可）", substring = true).assertExists()
         composeRule.onNodeWithText("公開ソースから作成した本アプリの実際の音は未確認です。利用者自身で無音補助中と復元後の音を確認してください。", substring = true).assertExists()
         saveScreenshot("simulated-compatibility-help.png")
+    }
+
+    @Test fun unreadableShizuku_showsGuide_andOpensHelp() {
+        setContent(ready.copy(forceUseState = null, audioReadFailed = true,
+            lastMessage = "音設定の取得・変更に失敗しました。Shizukuを確認し、状態を再取得してください。"))
+        composeRule.onNodeWithTag("shizuku-unreadable-guide")
+            .assertTextEquals("再確認しても読めない場合は、「Shizukuの準備方法を見る」の②の設定をして、Shizukuを起動し直してください。")
+        composeRule.onNodeWithTag("home-message").assertTextEquals("音設定の取得・変更に失敗しました。")
+        composeRule.onNodeWithText("音設定を取得できていません。", substring = true).assertExists()
+        saveScreenshot("find-x10-unreadable-home.png")
+        composeRule.onNodeWithText("Shizukuの準備方法を見る").performScrollTo().performClick()
+        composeRule.onNodeWithText("Find X10の例", substring = true).assertExists()
+        saveScreenshot("find-x10-help-top.png")
+        composeRule.onNodeWithText("④ オポミューターに権限を許可する").performScrollTo()
+        saveScreenshot("find-x10-help-bottom.png")
     }
 
     private val sameModelNotice =
